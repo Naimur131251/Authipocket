@@ -18,4 +18,8 @@ contextBridge.exposeInMainWorld('nguard', {
   exportBackup: (password) => ipcRenderer.invoke('backup:export', password),
   importBackup: (password) => ipcRenderer.invoke('backup:import', password),
   chooseBackupFolder: () => ipcRenderer.invoke('backup:chooseFolder'),
+  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+  activity: () => ipcRenderer.invoke('app:activity'),
+  changePassword: (current, next) => ipcRenderer.invoke('vault:changePassword', current, next),
+  onLocked: (callback) => ipcRenderer.on('vault:locked', callback),
 });

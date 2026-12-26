@@ -5,7 +5,7 @@
 // Windows account-er key diye wrap kora (safeStorage/DPAPI), tai vault
 // file onno PC ba onno Windows user khulte parbe na.
 // Optional: Settings theke master password lock chalu kora jay.
-const { app, BrowserWindow, ipcMain, safeStorage, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, clipboard, dialog, powerMonitor } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -27,6 +27,7 @@ let vaultKey = null;
 let protectionMode = 'device';
 let currentProtection = null;
 let failedAttempts = 0;
+let lastActivity = Date.now();
 
 function vaultPath() {
   return path.join(app.getPath('userData'), 'vault.json');
@@ -40,6 +41,9 @@ function status() {
     accountCount: vaultData ? vaultData.accounts.length : 0,
     hideCodes: Boolean(vaultData?.settings?.hideCodes),
     backupFolder: vaultData?.settings?.backupFolder || '',
+    theme: vaultData?.settings?.theme || 'dark',
+    autoLockMinutes: vaultData?.settings?.autoLockMinutes ?? 5,
+    sortAccounts: vaultData?.settings?.sortAccounts || 'added',
   };
 }
 
@@ -197,7 +201,10 @@ ipcMain.handle('vault:disablePassword', (_event, password) => {
 // Account list: screen shudhu code pay, secret kokhono jay na
 ipcMain.handle('accounts:list', () => {
   if (!vaultData) throw new Error('Vault is locked.');
-  return vaultData.accounts.map((a) => {
+  const items = vaultData.settings?.sortAccounts === 'name'
+    ? [...vaultData.accounts].sort((x, y) => x.issuer.localeCompare(y.issuer))
+    : vaultData.accounts;
+  return items.map((a) => {
     const result = totp(a.secret, {
       period: a.period, digits: a.digits, algorithm: a.algorithm,
     });
@@ -356,7 +363,49 @@ ipcMain.handle('backup:chooseFolder', async () => {
   return { status: status() };
 });
 
+
+ipcMain.handle('settings:update', (_event, patch) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const settings = { ...vaultData.settings };
+  if (['dark', 'light'].includes(patch?.theme)) settings.theme = patch.theme;
+  if ([0, 1, 5, 15, 30].includes(Number(patch?.autoLockMinutes))) {
+    settings.autoLockMinutes = Number(patch.autoLockMinutes);
+  }
+  if (['added', 'name'].includes(patch?.sortAccounts)) settings.sortAccounts = patch.sortAccounts;
+  vaultData.settings = settings;
+  saveAccounts();
+  return status();
+});
+
+ipcMain.handle('app:activity', () => {
+  lastActivity = Date.now();
+  return { ok: true };
+});
+
+ipcMain.handle('vault:changePassword', (_event, currentPassword, newPassword) => {
+  if (!vaultData || protectionMode !== 'password') throw new Error('App lock is not on.');
+  checkPasswordInput(currentPassword);
+  checkPasswordInput(newPassword);
+  const vault = readVaultObject(vaultPath());
+  unwrapKeyWithPassword(vault.protection, currentPassword); // bhul hole error
+  saveVault(wrapKeyWithPassword(vaultKey, newPassword));
+  return status();
+});
+
+function lockNow() {
+  if (protectionMode !== 'password' || !vaultData) return;
+  vaultData = null;
+  vaultKey = null;
+  mainWindow?.webContents.send('vault:locked');
+}
+
 app.whenReady().then(() => {
+  powerMonitor.on('lock-screen', lockNow);
+  powerMonitor.on('suspend', lockNow);
+  setInterval(() => {
+    const minutes = vaultData?.settings?.autoLockMinutes ?? 5;
+    if (minutes > 0 && Date.now() - lastActivity > minutes * 60 * 1000) lockNow();
+  }, 15000);
   openVaultOnStart();
   createWindow();
 });

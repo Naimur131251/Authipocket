@@ -52,6 +52,19 @@ function render(status) {
   settingsConfirmWrap.hidden = passwordOn;
   toggleLockBtn.textContent = passwordOn ? 'Turn off lock' : 'Turn on lock';
   lockNowBtn.hidden = !passwordOn;
+  const npw = document.getElementById('newPasswordWrap');
+  const cpb = document.getElementById('changePasswordBtn');
+  if (npw) npw.hidden = !passwordOn;
+  if (cpb) cpb.hidden = !passwordOn;
+  const ts = document.getElementById('themeSelect');
+  if (ts && status.theme) {
+    ts.value = status.theme;
+    document.body.classList.toggle('light', status.theme === 'light');
+  }
+  const als = document.getElementById('autoLockSelect');
+  if (als && status.autoLockMinutes !== undefined) als.value = String(status.autoLockMinutes);
+  const ss = document.getElementById('sortSelect');
+  if (ss && status.sortAccounts) ss.value = status.sortAccounts;
 }
 
 async function refresh() {
@@ -364,3 +377,55 @@ backupFolderBtn.addEventListener('click', async () => {
     backupMessage(cleanError(err), '');
   }
 });
+
+// --- Step 6: settings, auto-lock activity, change password ---
+const themeSelect = document.getElementById('themeSelect');
+const autoLockSelect = document.getElementById('autoLockSelect');
+const sortSelect = document.getElementById('sortSelect');
+const newPassword = document.getElementById('newPassword');
+const newPasswordWrap = document.getElementById('newPasswordWrap');
+const changePasswordBtn = document.getElementById('changePasswordBtn');
+
+function applyTheme(theme) {
+  document.body.classList.toggle('light', theme === 'light');
+  localStorage.setItem('nguard-theme', theme);
+}
+applyTheme(localStorage.getItem('nguard-theme') || 'dark');
+
+themeSelect.addEventListener('change', async () => {
+  applyTheme(themeSelect.value);
+  render(await window.nguard.updateSettings({ theme: themeSelect.value }));
+});
+autoLockSelect.addEventListener('change', async () => {
+  render(await window.nguard.updateSettings({ autoLockMinutes: Number(autoLockSelect.value) }));
+  showToast('Auto-lock setting saved');
+});
+sortSelect.addEventListener('change', async () => {
+  render(await window.nguard.updateSettings({ sortAccounts: sortSelect.value }));
+  refreshCards();
+});
+
+changePasswordBtn.addEventListener('click', async () => {
+  settingsError.textContent = '';
+  settingsOk.textContent = '';
+  try {
+    render(await window.nguard.changePassword(settingsPassword.value, newPassword.value));
+    newPassword.value = '';
+    settingsOk.textContent = 'Master password bodle geche.';
+  } catch (err) {
+    settingsError.textContent = cleanError(err);
+  }
+});
+
+let lastPing = 0;
+for (const eventName of ['mousedown', 'keydown']) {
+  document.addEventListener(eventName, () => {
+    const now = Date.now();
+    if (now - lastPing > 10000) {
+      lastPing = now;
+      window.nguard.activity().catch(() => {});
+    }
+  });
+}
+
+window.nguard.onLocked(() => refresh());
