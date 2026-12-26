@@ -5,50 +5,255 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>NGuard Authenticator — Offline Windows Authenticator</title>
 <meta name="description" content="Free, offline, open-source authenticator for Windows. No account, no cloud, no trackers." />
+<link rel="icon" href="logo.png" />
 <style>
-  *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:#070d1a;color:#e8eef7}
-  .wrap{max-width:1080px;margin:auto;padding:28px 22px 70px}
-  nav{display:flex;align-items:center;gap:12px} nav img{width:42px;height:42px;border-radius:11px}
-  nav b{font-size:19px} nav a{margin-left:auto;color:#2dd4bf;text-decoration:none;font-weight:600}
-  .hero{text-align:center;padding:64px 0 34px}
-  .hero img{width:92px;height:92px;border-radius:24px}
-  h1{font-size:clamp(34px,6vw,58px);margin:20px 0 10px;letter-spacing:-1px}
-  .sub{color:#9fb0c3;font-size:19px;max-width:680px;margin:auto;line-height:1.6}
-  .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:30px 0 12px}
-  .btn{background:#2dd4bf;color:#04211c;padding:15px 26px;border-radius:13px;font-weight:700;text-decoration:none}
-  .btn.alt{background:#101c30;color:#e8eef7;border:1px solid #22344f}
-  .note{color:#7d8fa6;font-size:14px}
-  .shot{width:100%;border-radius:18px;border:1px solid #22344f;margin:36px 0;box-shadow:0 30px 80px rgba(0,0,0,.45)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-  .card{background:#0c1626;border:1px solid #1c2c46;border-radius:16px;padding:22px}
-  .card h3{margin:0 0 8px;color:#2dd4bf}.card p{margin:0;color:#9fb0c3;line-height:1.6}
-  footer{text-align:center;color:#7d8fa6;margin-top:54px}
-  footer a{color:#2dd4bf}
+:root{--bg:#050914;--elev:#0b1222;--card:rgba(15,23,42,.72);--cardh:rgba(20,31,56,.9);--line:rgba(148,163,184,.14);--lines:rgba(45,212,191,.35);--text:#f1f5f9;--muted:#94a3b8;--acc:#2dd4bf;--glow:rgba(45,212,191,.22);--danger:#f43f5e;--shadow:0 25px 60px -15px rgba(0,0,0,.65)}
+body.light{--bg:#f8fafc;--elev:#fff;--card:rgba(255,255,255,.85);--cardh:#fff;--line:rgba(15,23,42,.1);--lines:rgba(13,148,136,.4);--text:#0f172a;--muted:#475569;--acc:#0d9488;--glow:rgba(13,148,136,.15);--shadow:0 25px 50px -12px rgba(15,23,42,.12)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);transition:background .35s,color .35s;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(110px);opacity:.45;pointer-events:none;z-index:-1;animation:pulse 10s ease-in-out infinite alternate}
+.b1{width:520px;height:520px;background:radial-gradient(circle,var(--glow),transparent 70%);top:-140px;left:10%}
+.b2{width:460px;height:460px;background:radial-gradient(circle,rgba(56,189,248,.15),transparent 70%);top:320px;right:5%;animation-delay:-5s}
+@keyframes pulse{to{transform:scale(1.15) translate(20px,-20px)}}
+.grid-bg{position:fixed;inset:0;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent 75%);-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent 75%);pointer-events:none;z-index:-1}
+.wrap{max-width:1120px;margin:auto;padding:20px 22px 80px}
+nav{position:sticky;top:16px;z-index:50;display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:16px;flex-wrap:wrap}
+nav img{width:36px;height:36px;border-radius:10px}
+.brand{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--glow);color:var(--acc);border:1px solid var(--lines)}
+.sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nav-link{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:10px}
+.nav-link:hover{color:var(--text);background:var(--line)}
+.themeBtn{background:var(--elev);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-weight:600;cursor:pointer}
+.hero{text-align:center;padding:64px 0 36px}
+.chip{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted);margin-bottom:22px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.35}}
+.hero-icon{width:84px;height:84px;border-radius:22px;animation:float 3.6s ease-in-out infinite;box-shadow:0 16px 35px rgba(0,0,0,.3)}
+@keyframes float{50%{transform:translateY(-8px)}}
+h1{font-size:clamp(36px,6vw,62px);margin:16px 0;letter-spacing:-1.5px;line-height:1.08}
+.grad{background:linear-gradient(135deg,var(--acc),#38bdf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--muted);font-size:clamp(16px,2.2vw,19px);max-width:660px;margin:auto;line-height:1.65}
+.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:32px 0 16px}
+.btn{background:var(--acc);color:#031f1b;padding:14px 26px;border-radius:13px;font-weight:700;text-decoration:none;transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.alt{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.note{color:var(--muted);font-size:13px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.sim{margin:48px auto 20px;max-width:760px}
+.sim-label{text-align:center;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--acc);margin-bottom:12px}
+.window{background:var(--elev);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;text-align:left}
+.titlebar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:7px}.dots span{width:11px;height:11px;border-radius:50%}
+.dots span:nth-child(1){background:#ef4444}.dots span:nth-child(2){background:#f59e0b}.dots span:nth-child(3){background:#10b981}
+.win-title{font-size:12px;font-weight:600;color:var(--muted)}
+.offline{font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(16,185,129,.14);color:#10b981;font-weight:700}
+.toolbar{display:flex;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{flex:1;min-width:200px;display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.search input{background:transparent;border:none;color:var(--text);outline:none;width:100%;font-size:14px}
+.kbd{font-size:11px;padding:2px 6px;border-radius:5px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-family:monospace}
+.tool{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.tool:hover{border-color:var(--acc);color:var(--acc)}
+.tool.primary{background:var(--acc);color:#031f1b;border-color:var(--acc)}
+.app-body{position:relative;padding:18px;min-height:295px}
+.accounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.acc{display:flex;align-items:center;gap:13px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.2s}
+.acc:hover{border-color:var(--acc);transform:translateY(-2px)}
+.avatar{width:42px;height:42px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.info{min-width:0;flex:1}.issuer{font-weight:700}.fav{color:#f59e0b;font-size:12px}
+.account{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code-wrap{text-align:right}.code{font-size:22px;font-weight:800;letter-spacing:1.5px;font-variant-numeric:tabular-nums}
+.next{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ring{width:34px;height:34px;transform:rotate(-90deg);flex-shrink:0}
+.ring circle{fill:none;stroke-width:3.8}.ring .bgc{stroke:var(--line)}
+.ring .fgc{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.ring .fgc.urgent{stroke:var(--danger)}
+.lock{position:absolute;inset:0;background:rgba(5,9,20,.88);backdrop-filter:blur(14px);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:10;color:#f1f5f9}
+.lock.active{display:flex}
+.sim-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 18px;background:var(--card);border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.toast{color:var(--acc);font-weight:700}
+.shot-wrap{margin:64px 0;text-align:center}.shot-wrap p{color:var(--muted)}
+.shot{width:100%;border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.head{text-align:center;margin:70px 0 34px}.head p{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;transition:.25s}
+.card:hover{transform:translateY(-4px);border-color:var(--lines);background:var(--cardh)}
+.icon{width:44px;height:44px;border-radius:12px;background:var(--glow);color:var(--acc);display:grid;place-items:center;margin-bottom:16px;border:1px solid var(--lines);font-size:20px}
+.card h3{margin:0 0 8px}.card p{margin:0;color:var(--muted);line-height:1.6;font-size:14.5px}
+.shortcuts{margin-top:32px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 26px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;align-items:center}
+.sc-list{display:flex;gap:18px;flex-wrap:wrap}
+.sc{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--muted)}
+.sc kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;padding:4px 8px;border-radius:7px;font-family:monospace;font-weight:700;color:var(--acc);font-size:12px}
+.faq{max-width:780px;margin:70px auto 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:12px 0}
+details[open]{border-color:var(--lines)}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--acc);font-size:20px}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--muted);line-height:1.65}
+.reveal{opacity:0;transform:translateY(22px);transition:.65s}
+.reveal.show{opacity:1;transform:none}
+footer{text-align:center;color:var(--muted);margin-top:72px;padding-top:28px;border-top:1px solid var(--line);font-size:14px}
+footer a{color:var(--acc);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="grid-bg"></div>
 <div class="wrap">
-  <nav><img src="logo.png" alt="" /><b>NGuard Authenticator</b><a href="https://github.com/Naimur131251/NGuard-Authenticator">GitHub</a></nav>
-  <section class="hero">
-    <img src="logo.png" alt="NGuard Authenticator logo" />
-    <h1>Your codes. Your PC.<br/>Nothing leaves it.</h1>
-    <p class="sub">A free, offline, open-source authenticator for Windows. No account, no cloud, no trackers — your secrets stay in an encrypted vault on your own computer.</p>
-    <div class="btns">
-      <a class="btn" href="https://github.com/Naimur131251/NGuard-Authenticator/releases/latest">Download for Windows</a>
-      <a class="btn alt" href="https://github.com/Naimur131251/NGuard-Authenticator">View source</a>
-    </div>
-    <p class="note">Installer + portable version · Windows 10/11 · MIT licensed</p>
-  </section>
-  <img class="shot" src="screenshot.png" alt="NGuard Authenticator app screenshot" />
-  <section class="grid">
-    <div class="card"><h3>Offline by design</h3><p>Codes are generated locally. The app needs no internet, no account and no server.</p></div>
-    <div class="card"><h3>Encrypted vault</h3><p>Accounts are stored with AES-256-GCM. Optional master-password lock and quick-unlock PIN.</p></div>
-    <div class="card"><h3>Easy import</h3><p>Bring accounts from Google Authenticator QR, 2FAS, Aegis, Bitwarden, Ente and LastPass.</p></div>
-    <div class="card"><h3>Organized sections</h3><p>Recent, Favorites, your own groups and automatic service sections with real service icons.</p></div>
-    <div class="card"><h3>Encrypted backup</h3><p>Password-protected backup file you can keep anywhere and restore on another PC.</p></div>
-    <div class="card"><h3>Auto update</h3><p>New versions arrive through GitHub Releases, right inside the app.</p></div>
-  </section>
-  <footer>Made by <a href="https://github.com/Naimur131251">MD Naimur Rahman</a> · Open source under the MIT License</footer>
+<nav>
+<img src="logo.png" alt="NGuard logo" />
+<div class="brand">NGuard Authenticator <span class="badge">v1.1.0 • MIT</span></div>
+<div class="sp">
+<a class="nav-link" href="#features">Features</a>
+<a class="nav-link" href="#faq">FAQ</a>
+<button class="themeBtn" id="themeBtn">☀ Light</button>
+<a class="nav-link" href="https://github.com/Naimur131251/NGuard-Authenticator" target="_blank" rel="noopener">GitHub</a>
 </div>
+</nav>
+
+<section class="hero">
+<div class="chip"><span class="dot"></span>100% Offline • Windows DPAPI + AES-256-GCM Encrypted</div>
+<div><img class="hero-icon" src="logo.png" alt="NGuard Authenticator logo" /></div>
+<h1>Your codes. Your PC.<br /><span class="grad">Nothing leaves it.</span></h1>
+<p class="sub">A fast, offline, open-source 2FA authenticator built for Windows. No accounts, no cloud sync, no trackers — your secrets remain locked inside an encrypted local vault.</p>
+<div class="btns">
+<a class="btn" href="https://github.com/Naimur131251/NGuard-Authenticator/releases/latest">⬇ Download for Windows</a>
+<a class="btn alt" href="https://github.com/Naimur131251/NGuard-Authenticator">Inspect Source Code</a>
+</div>
+<div class="note"><span>✓ Installer (.exe) &amp; Portable</span><span>•</span><span>✓ Windows 10 &amp; 11</span><span>•</span><span>✓ Zero Telemetry</span></div>
+
+<div class="sim reveal">
+<div class="sim-label">⚡ Interactive Browser Sandbox — Try Real TOTP Generation</div>
+<div class="window">
+<div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="win-title">NGuard Authenticator — Vault</div><span class="offline">● OFFLINE VAULT</span></div>
+<div class="toolbar">
+<div class="search">🔍<input type="text" id="simSearch" placeholder="Search accounts (Google, GitHub...)" /><span class="kbd">Ctrl+K</span></div>
+<button class="tool" id="toggleHideBtn">👁 Hide</button>
+<button class="tool" id="lockVaultBtn">🔒 Lock</button>
+<button class="tool primary" id="addDemoBtn">+ Demo</button>
+</div>
+<div class="app-body">
+<div class="lock" id="lockOverlay">
+<div style="font-size:34px">🛡️</div><h3>Vault Locked</h3>
+<p style="color:#94a3b8;font-size:13.5px;max-width:320px">Protected by Master Password &amp; Quick PIN. Click below to simulate unlocking.</p>
+<button class="tool primary" id="unlockVaultBtn">Unlock with Quick PIN</button>
+</div>
+<div class="accounts" id="accountsGrid"></div>
+</div>
+<div class="sim-footer"><span>Click any card to copy its 6-digit RFC 6238 code</span><span class="toast" id="simToast">Ready</span></div>
+</div>
+</div>
+</section>
+
+<section class="shot-wrap reveal">
+<h2>Clean, Native-Feeling Desktop Experience</h2>
+<p>Designed to open instantly from your taskbar or system tray when you need a code fast.</p>
+<img class="shot" src="screenshot.png" alt="NGuard Authenticator app screenshot" />
+</section>
+
+<section id="features">
+<div class="head reveal"><h2>Everything you need. Nothing you don't.</h2><p>Built with strict local-first security and effortless migration tools.</p></div>
+<div class="grid">
+<div class="card reveal"><div class="icon">🛡️</div><h3>Offline by Design</h3><p>Codes are computed locally via standard RFC 6238 TOTP. No account registration, no cloud servers, and zero tracking.</p></div>
+<div class="card reveal"><div class="icon">🔐</div><h3>Hardware-Bound Encryption</h3><p>Vault secrets are protected with Windows DPAPI (safeStorage) and AES-256-GCM, plus optional Master Password &amp; Quick PIN lock.</p></div>
+<div class="card reveal"><div class="icon">📥</div><h3>1-Click Multi-App Import</h3><p>Migrate smoothly from Google Authenticator export QR images, 2FAS, Aegis, Bitwarden, Ente, and LastPass exports.</p></div>
+<div class="card reveal"><div class="icon">🗂️</div><h3>Smart Organization</h3><p>Filter by Favorites, Recent, custom groups, or automatic service categories with real service icons and next-code previews.</p></div>
+<div class="card reveal"><div class="icon">💾</div><h3>Encrypted Backups</h3><p>Generate password-encrypted <code>.nguardbackup</code> snapshots or enable automatic local folder backups for peace of mind.</p></div>
+<div class="card reveal"><div class="icon">🔄</div><h3>Tray, Auto-Lock &amp; Updates</h3><p>Minimize to the system tray, start with Windows, auto-clear the clipboard, auto-lock on sleep, and update from GitHub Releases.</p></div>
+</div>
+<div class="shortcuts reveal">
+<div><strong>⌨️ Built for Keyboard Speed</strong><div style="color:var(--muted);font-size:13.5px;margin-top:3px">Navigate your vault without touching the mouse</div></div>
+<div class="sc-list">
+<div class="sc"><kbd>Ctrl + K</kbd> Quick Search</div>
+<div class="sc"><kbd>Ctrl + N</kbd> Add Account</div>
+<div class="sc"><kbd>Ctrl + L</kbd> Lock Vault</div>
+</div>
+</div>
+</section>
+
+<section class="faq reveal" id="faq">
+<div class="head"><h2>Frequently Asked Questions</h2><p>Clear answers about privacy, backups, and Windows security.</p></div>
+<details><summary>Is NGuard Authenticator completely free?</summary><p>Yes. It is 100% free and open source under the MIT License. There are no subscriptions, ads, or locked features.</p></details>
+<details><summary>Does it require an internet connection?</summary><p>No. TOTP codes are generated mathematically using your PC's local clock and secret keys. Internet is only used if you let the app check for updates.</p></details>
+<details><summary>How do I move my accounts from Google Authenticator?</summary><p>In Google Authenticator on your phone, tap <strong>Transfer accounts → Export accounts</strong>, save the QR code as an image, and import that image in NGuard. Delete the QR image afterwards — it contains your secrets.</p></details>
+<details><summary>What if I lose my PC?</summary><p>Keep an encrypted <code>.nguardbackup</code> file somewhere safe. With its password you can restore every account on a new PC. Keeping Google Authenticator on your phone is also a good backup.</p></details>
+<details><summary>Installer or portable — which should I download?</summary><p>The installer adds Start Menu and desktop shortcuts and supports auto-update. The portable version runs from a single file with no installation, for example from a pendrive. Both use the same vault on the same Windows user.</p></details>
+</section>
+
+<footer>
+Made by <a href="https://github.com/Naimur131251">MD Naimur Rahman</a> ·
+<a href="https://github.com/Naimur131251/NGuard-Authenticator">Source on GitHub</a> ·
+Open source under the MIT License
+</footer>
+</div>
+
+<script>
+const themeBtn=document.getElementById('themeBtn');
+themeBtn.onclick=()=>{const light=document.body.classList.toggle('light');themeBtn.textContent=light?'🌙 Dark':'☀ Light';};
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+function base32ToBytes(s){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,val=0,out=[];
+for(const c of s.toUpperCase().replace(/=+$/,'')){const i=A.indexOf(c);if(i<0)continue;val=(val<<5)|i;bits+=5;
+if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8;}}return new Uint8Array(out);}
+
+async function totp(secret,offsetStep=0){
+const counter=Math.floor(Date.now()/30000)+offsetStep;
+const msg=new DataView(new ArrayBuffer(8));msg.setUint32(4,counter);
+const key=await crypto.subtle.importKey('raw',base32ToBytes(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+const sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,msg.buffer));
+const o=sig[sig.length-1]&15;
+const n=((sig[o]&127)<<24)|((sig[o+1]&255)<<16)|((sig[o+2]&255)<<8)|(sig[o+3]&255);
+return String(n%1000000).padStart(6,'0');}
+
+const demoAccounts=[
+{issuer:'Google',account:'demo@gmail.com',color:'#4285f4',letter:'G',secret:'JBSWY3DPEHPK3PXP',fav:true},
+{issuer:'GitHub',account:'demo-user',color:'#24292f',letter:'GH',secret:'HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ',fav:true},
+{issuer:'Discord',account:'demo#1312',color:'#5865F2',letter:'D',secret:'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',fav:false},
+{issuer:'Cloudflare',account:'demo@example.com',color:'#f38020',letter:'CF',secret:'MFRGGZDFMZTWQ2LKNNWG23TPOBYXE43U',fav:false}];
+const extraDemos=[
+{issuer:'npm',account:'demo-packages',color:'#cb3837',letter:'npm',secret:'KRUGS4ZANFZSAYJAONSWG4TFOQ',fav:false},
+{issuer:'Vercel',account:'demo-team',color:'#111827',letter:'▲',secret:'ONXW2ZJAMRQXIYJAO5XW4ZDFOJXHK3A',fav:true}];
+
+let hideCodes=false,searchQuery='';
+const CIRC=2*Math.PI*15;
+const gridEl=document.getElementById('accountsGrid');
+const toastEl=document.getElementById('simToast');
+function toast(msg){toastEl.textContent=msg;clearTimeout(window._t);window._t=setTimeout(()=>toastEl.textContent='Ready',2400);}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function render(){
+const filtered=demoAccounts.filter(a=>a.issuer.toLowerCase().includes(searchQuery)||a.account.toLowerCase().includes(searchQuery));
+const left=30-(Math.floor(Date.now()/1000)%30);
+const offset=CIRC*(1-left/30),urgent=left<=5;
+if(!filtered.length){gridEl.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">No matching accounts found for "'+esc(searchQuery)+'"</div>';return;}
+const cards=await Promise.all(filtered.map(async acc=>{
+const curr=await totp(acc.secret,0),next=await totp(acc.secret,1);
+const fc=hideCodes?'••• •••':curr.slice(0,3)+' '+curr.slice(3);
+const fn=hideCodes?'••••••':next.slice(0,3)+' '+next.slice(3);
+return '<div class="acc" data-code="'+curr+'" data-issuer="'+acc.issuer+'">'
++'<div class="avatar" style="background:'+acc.color+'">'+acc.letter+'</div>'
++'<div class="info"><div class="issuer">'+acc.issuer+(acc.fav?' <span class="fav">★</span>':'')+'</div><div class="account">'+acc.account+'</div></div>'
++'<div class="code-wrap"><div class="code">'+fc+'</div><div class="next">Next: '+fn+'</div></div>'
++'<svg class="ring" viewBox="0 0 38 38"><circle class="bgc" cx="19" cy="19" r="15"/><circle class="fgc'+(urgent?' urgent':'')+'" cx="19" cy="19" r="15" style="stroke-dasharray:'+CIRC+';stroke-dashoffset:'+offset+'"/></svg></div>';}));
+gridEl.innerHTML=cards.join('');
+document.querySelectorAll('.acc').forEach(card=>{card.onclick=async()=>{
+try{await navigator.clipboard.writeText(card.dataset.code);}catch(e){}
+toast('✓ Copied '+card.dataset.issuer+' code');};});}
+render();setInterval(render,1000);
+
+const searchInput=document.getElementById('simSearch');
+searchInput.addEventListener('input',e=>{searchQuery=e.target.value.trim().toLowerCase();render();});
+document.addEventListener('keydown',e=>{
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchInput.focus();}
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='l'){e.preventDefault();document.getElementById('lockOverlay').classList.toggle('active');}});
+document.getElementById('toggleHideBtn').onclick=function(){hideCodes=!hideCodes;this.textContent=hideCodes?'🙈 Show':'👁 Hide';render();};
+document.getElementById('lockVaultBtn').onclick=()=>{document.getElementById('lockOverlay').classList.add('active');toast('🔒 Vault locked');};
+document.getElementById('unlockVaultBtn').onclick=()=>{document.getElementById('lockOverlay').classList.remove('active');toast('🔓 Vault unlocked');};
+document.getElementById('addDemoBtn').onclick=()=>{
+if(!extraDemos.length){toast('All demo accounts added!');return;}
+const acc=extraDemos.shift();demoAccounts.unshift(acc);render();toast('+ Added '+acc.issuer+' to demo vault');};
+</script>
 </body>
 </html>
