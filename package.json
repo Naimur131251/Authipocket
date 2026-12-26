@@ -18,7 +18,8 @@
     "start": "electron .",
     "test": "node --test",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
   },
   "version": "1.1.0",
   "build": {
@@ -34,7 +35,10 @@
       "output": "dist"
     },
     "win": {
-      "target": "nsis",
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "assets/icon.ico"
     },
     "nsis": {
@@ -52,6 +56,9 @@
         "owner": "Naimur131251",
         "repo": "NGuard-Authenticator"
       }
-    ]
+    ],
+    "portable": {
+      "artifactName": "NGuard-Authenticator-Portable-${version}.exe"
+    }
   }
 }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NGuard Authenticator — Offline Windows Authenticator</title>
+<meta name="description" content="Free, offline, open-source authenticator for Windows. No account, no cloud, no trackers." />
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:#070d1a;color:#e8eef7}
+  .wrap{max-width:1080px;margin:auto;padding:28px 22px 70px}
+  nav{display:flex;align-items:center;gap:12px} nav img{width:42px;height:42px;border-radius:11px}
+  nav b{font-size:19px} nav a{margin-left:auto;color:#2dd4bf;text-decoration:none;font-weight:600}
+  .hero{text-align:center;padding:64px 0 34px}
+  .hero img{width:92px;height:92px;border-radius:24px}
+  h1{font-size:clamp(34px,6vw,58px);margin:20px 0 10px;letter-spacing:-1px}
+  .sub{color:#9fb0c3;font-size:19px;max-width:680px;margin:auto;line-height:1.6}
+  .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:30px 0 12px}
+  .btn{background:#2dd4bf;color:#04211c;padding:15px 26px;border-radius:13px;font-weight:700;text-decoration:none}
+  .btn.alt{background:#101c30;color:#e8eef7;border:1px solid #22344f}
+  .note{color:#7d8fa6;font-size:14px}
+  .shot{width:100%;border-radius:18px;border:1px solid #22344f;margin:36px 0;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:#0c1626;border:1px solid #1c2c46;border-radius:16px;padding:22px}
+  .card h3{margin:0 0 8px;color:#2dd4bf}.card p{margin:0;color:#9fb0c3;line-height:1.6}
+  footer{text-align:center;color:#7d8fa6;margin-top:54px}
+  footer a{color:#2dd4bf}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><img src="logo.png" alt="" /><b>NGuard Authenticator</b><a href="https://github.com/Naimur131251/NGuard-Authenticator">GitHub</a></nav>
+  <section class="hero">
+    <img src="logo.png" alt="NGuard Authenticator logo" />
+    <h1>Your codes. Your PC.<br/>Nothing leaves it.</h1>
+    <p class="sub">A free, offline, open-source authenticator for Windows. No account, no cloud, no trackers — your secrets stay in an encrypted vault on your own computer.</p>
+    <div class="btns">
+      <a class="btn" href="https://github.com/Naimur131251/NGuard-Authenticator/releases/latest">Download for Windows</a>
+      <a class="btn alt" href="https://github.com/Naimur131251/NGuard-Authenticator">View source</a>
+    </div>
+    <p class="note">Installer + portable version · Windows 10/11 · MIT licensed</p>
+  </section>
+  <img class="shot" src="screenshot.png" alt="NGuard Authenticator app screenshot" />
+  <section class="grid">
+    <div class="card"><h3>Offline by design</h3><p>Codes are generated locally. The app needs no internet, no account and no server.</p></div>
+    <div class="card"><h3>Encrypted vault</h3><p>Accounts are stored with AES-256-GCM. Optional master-password lock and quick-unlock PIN.</p></div>
+    <div class="card"><h3>Easy import</h3><p>Bring accounts from Google Authenticator QR, 2FAS, Aegis, Bitwarden, Ente and LastPass.</p></div>
+    <div class="card"><h3>Organized sections</h3><p>Recent, Favorites, your own groups and automatic service sections with real service icons.</p></div>
+    <div class="card"><h3>Encrypted backup</h3><p>Password-protected backup file you can keep anywhere and restore on another PC.</p></div>
+    <div class="card"><h3>Auto update</h3><p>New versions arrive through GitHub Releases, right inside the app.</p></div>
+  </section>
+  <footer>Made by <a href="https://github.com/Naimur131251">MD Naimur Rahman</a> · Open source under the MIT License</footer>
+</div>
+</body>
+</html>

@@ -294,3 +294,16 @@ dialog, download shesh hole Restart now/Later.
 Release korar somoy dist folder theke 3ta file-i attach
 korte hobe: Setup exe, latest.yml, .blockmap file.
 latest.yml na dile auto update kaj korbe na.
+
+## Phase 3 Step 7 — Portable exe
+
+npm run dist dile installer + portable duitai ashbe dist
+folder-e. Shudhu portable chaile: npm run dist:portable
+Portable exe install charai chole; vault eki
+%APPDATA%\NGuard Authenticator jaygay thake.
+
+## Phase 3 Step 8 — Landing page
+
+docs/index.html GitHub Pages-e cholbe. Push-er por repo
+Settings > Pages > Branch: main, Folder: /docs > Save.
+Link: https://naimur131251.github.io/NGuard-Authenticator/
