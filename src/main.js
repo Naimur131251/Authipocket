@@ -50,6 +50,7 @@ function status() {
     sortAccounts: vaultData?.settings?.sortAccounts || 'added',
     closeToTray: Boolean(appSettings.closeToTray),
     startWithWindows: Boolean(appSettings.startWithWindows),
+    quickUnlock: fs.existsSync(path.join(app.getPath('userData'), 'quick-unlock.json')),
   };
 }
 
@@ -252,6 +253,7 @@ ipcMain.handle('vault:enablePassword', (_event, password) => {
 
 // Settings: master password lock bondho (age current password jachai)
 ipcMain.handle('vault:disablePassword', (_event, password) => {
+  try { fs.unlinkSync(path.join(app.getPath('userData'), 'quick-unlock.json')); } catch { /* nai */ }
   if (!vaultData) throw new Error('Vault is locked.');
   checkPasswordInput(password);
   const vault = readVaultObject(vaultPath());
@@ -477,6 +479,52 @@ ipcMain.handle('settings:app', (_event, patch) => {
     applyStartWithWindows();
   }
   saveAppSettings();
+  return status();
+});
+
+
+function quickUnlockPath() {
+  return path.join(app.getPath('userData'), 'quick-unlock.json');
+}
+
+let pinFailures = 0;
+
+ipcMain.handle('vault:setPin', (_event, masterPassword, pin) => {
+  if (!vaultData || protectionMode !== 'password') throw new Error('Age App lock chalu koro.');
+  if (!/^\d{6,8}$/.test(String(pin || ''))) throw new Error('PIN 6 theke 8 digit hote hobe.');
+  const vault = readVaultObject(vaultPath());
+  unwrapKeyWithPassword(vault.protection, masterPassword);
+  fs.writeFileSync(quickUnlockPath(), JSON.stringify(wrapKeyWithPassword(vaultKey, String(pin))));
+  pinFailures = 0;
+  return status();
+});
+
+ipcMain.handle('vault:removePin', () => {
+  try { fs.unlinkSync(quickUnlockPath()); } catch { /* nai */ }
+  return status();
+});
+
+ipcMain.handle('vault:unlockPin', async (_event, pin) => {
+  if (!fs.existsSync(quickUnlockPath())) throw new Error('Quick unlock PIN set kora nai.');
+  const protection = JSON.parse(fs.readFileSync(quickUnlockPath(), 'utf8'));
+  try {
+    vaultKey = unwrapKeyWithPassword(protection, String(pin || ''));
+  } catch {
+    pinFailures += 1;
+    if (pinFailures >= 5) {
+      try { fs.unlinkSync(quickUnlockPath()); } catch { /* nai */ }
+      pinFailures = 0;
+      throw new Error('5 bar bhul PIN, quick unlock bondho hoye geche. Master password dao.');
+    }
+    await new Promise((r) => setTimeout(r, pinFailures * 1000));
+    throw new Error('Bhul PIN.');
+  }
+  pinFailures = 0;
+  const vault = readVaultObject(vaultPath());
+  vaultData = decryptVault(vault, vaultKey);
+  protectionMode = vault.protection.mode;
+  currentProtection = vault.protection;
+  lastActivity = Date.now();
   return status();
 });
 

@@ -54,6 +54,14 @@ function render(status) {
   lockNowBtn.hidden = !passwordOn;
   const npw = document.getElementById('newPasswordWrap');
   const cpb = document.getElementById('changePasswordBtn');
+  const pinWrap = document.getElementById('pinWrap');
+  if (pinWrap) pinWrap.hidden = !passwordOn;
+  const setPinBtn = document.getElementById('setPinBtn');
+  if (setPinBtn) setPinBtn.hidden = !passwordOn;
+  const removePinBtn = document.getElementById('removePinBtn');
+  if (removePinBtn) removePinBtn.hidden = !(passwordOn && status.quickUnlock);
+  const pinUnlockWrap = document.getElementById('pinUnlockWrap');
+  if (pinUnlockWrap) pinUnlockWrap.hidden = !status.quickUnlock;
   if (npw) npw.hidden = !passwordOn;
   if (cpb) cpb.hidden = !passwordOn;
   const ts = document.getElementById('themeSelect');
@@ -457,5 +465,33 @@ document.getElementById('importOtherBtn').addEventListener('click', async () => 
     refresh();
   } catch (err) {
     backupError.textContent = cleanError(err);
+  }
+});
+
+// --- Phase 2 Step 4: quick unlock PIN ---
+document.getElementById('setPinBtn').addEventListener('click', async () => {
+  settingsError.textContent = '';
+  settingsOk.textContent = '';
+  try {
+    render(await window.nguard.setPin(settingsPassword.value, document.getElementById('quickPin').value));
+    document.getElementById('quickPin').value = '';
+    settingsOk.textContent = 'Quick unlock PIN set hoyeche. Ebar Lock now diye PIN test koro.';
+  } catch (err) {
+    settingsError.textContent = cleanError(err);
+  }
+});
+document.getElementById('removePinBtn').addEventListener('click', async () => {
+  render(await window.nguard.removePin());
+  settingsOk.textContent = 'Quick unlock PIN muche geche.';
+});
+document.getElementById('unlockPinBtn').addEventListener('click', async () => {
+  unlockError.textContent = '';
+  try {
+    render(await window.nguard.unlockPin(document.getElementById('unlockPin').value));
+    document.getElementById('unlockPin').value = '';
+    refreshCards();
+  } catch (err) {
+    unlockError.textContent = cleanError(err);
+    refresh();
   }
 });

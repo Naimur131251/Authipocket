@@ -23,5 +23,8 @@ contextBridge.exposeInMainWorld('nguard', {
   updateAppSettings: (patch) => ipcRenderer.invoke('settings:app', patch),
   activity: () => ipcRenderer.invoke('app:activity'),
   changePassword: (current, next) => ipcRenderer.invoke('vault:changePassword', current, next),
+  setPin: (master, pin) => ipcRenderer.invoke('vault:setPin', master, pin),
+  removePin: () => ipcRenderer.invoke('vault:removePin'),
+  unlockPin: (pin) => ipcRenderer.invoke('vault:unlockPin', pin),
   onLocked: (callback) => ipcRenderer.on('vault:locked', callback),
 });

@@ -208,3 +208,16 @@ nite hobe. Import sheshe export file delete — otay secret thake.
 
 Test: pack replace -> `npm test` (14/14) -> `npm start` ->
 sample-2fas-export.json import -> SampleApp card ashbe -> delete.
+
+## Phase 2 Step 4 — Quick unlock PIN
+
+Windows Hello Electron-e sorasori nai, native package lagbe ja
+ekhono jhukipurno. Tar bodle Proton-style quick unlock PIN:
+App lock chalu thakle Settings theke 6-8 digit PIN set kora jay,
+unlock screen-e master password-er bodle PIN diye khola jay.
+5 bar bhul PIN dile quick unlock nije bondho hoye jay, tokhon
+master password lagbe. App lock bondho korle PIN-o muche jay.
+
+Test: pack replace -> `npm start` -> App lock chalu -> master
+password + PIN diye Set quick unlock PIN -> Lock now -> PIN diye
+unlock -> bhul PIN diyeo ekbar dekho.

@@ -19,6 +19,12 @@
         <input id="unlockPassword" type="password" autocomplete="current-password" />
       </label>
       <button id="unlockBtn" type="button">Unlock</button>
+      <div id="pinUnlockWrap" hidden>
+        <label>Quick unlock PIN
+          <input id="unlockPin" type="password" inputmode="numeric" autocomplete="off" />
+        </label>
+        <button id="unlockPinBtn" type="button" class="secondary">PIN diye unlock</button>
+      </div>
       <p id="unlockError" class="error" aria-live="polite"></p>
     </section>
 
@@ -84,6 +90,11 @@
           <input id="newPassword" type="password" autocomplete="new-password" />
         </label>
         <button id="changePasswordBtn" type="button" class="secondary" hidden>Change password</button>
+        <label id="pinWrap" hidden>Quick unlock PIN (6-8 digit)
+          <input id="quickPin" type="password" inputmode="numeric" autocomplete="off" />
+        </label>
+        <button id="setPinBtn" type="button" class="secondary" hidden>Set quick unlock PIN</button>
+        <button id="removePinBtn" type="button" class="secondary" hidden>Remove quick unlock PIN</button>
         <p id="settingsError" class="error" aria-live="polite"></p>
         <p id="settingsOk" class="ok-small" aria-live="polite"></p>
       </div>
