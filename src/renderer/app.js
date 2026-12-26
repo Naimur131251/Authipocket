@@ -325,7 +325,20 @@ async function refreshCards() {
         render(await window.nguard.deleteAccount(a.id));
         refreshCards();
       });
-      actions.append(edit, del);
+      const qrBtn = document.createElement('button');
+      qrBtn.className = 'edit';
+      qrBtn.type = 'button';
+      qrBtn.textContent = 'QR';
+      qrBtn.addEventListener('click', async () => {
+        const data = await window.nguard.accountQrLink(a.id);
+        document.getElementById('qrTitle').textContent = `${data.issuer} · ${data.account}`;
+        const qr = qrcode(0, 'M');
+        qr.addData(data.link);
+        qr.make();
+        document.getElementById('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 12, scalable: true });
+        document.getElementById('qrModal').hidden = false;
+      });
+      actions.append(qrBtn, edit, del);
       meta.append(next, actions);
       const bar = document.createElement('div');
       bar.className = 'bar';
@@ -614,4 +627,9 @@ document.querySelectorAll('input[type="password"]').forEach((input) => {
     input.focus();
   });
   wrap.appendChild(eye);
+});
+
+document.getElementById('qrClose').addEventListener('click', () => {
+  document.getElementById('qrBox').innerHTML = '';
+  document.getElementById('qrModal').hidden = true;
 });

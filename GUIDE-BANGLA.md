@@ -278,3 +278,9 @@ custom icon dile setai age dekhabe.
 
 All section-e (search chara) card drag kore onno card-er
 upore charlei order bodle save hobe.
+
+## Phase 3 Step 5 — Account QR export
+
+Card-er QR button-e account-er QR dekhabe, phone
+authenticator diye scan kore account phone-e neya jabe.
+QR-e secret ache: scan korei Close, screenshot/share na.

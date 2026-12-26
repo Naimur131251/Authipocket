@@ -388,6 +388,20 @@ ipcMain.handle('accounts:reorder', (_event, ids) => {
   return status();
 });
 
+
+ipcMain.handle('accounts:qrLink', (_event, id) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const item = vaultData.accounts.find((a) => a.id === id);
+  if (!item) throw new Error('Account not found.');
+  const label = encodeURIComponent(`${item.issuer}:${item.account}`);
+  const params = new URLSearchParams({
+    secret: item.secret, issuer: item.issuer,
+    digits: String(item.digits || 6), period: String(item.period || 30),
+    algorithm: item.algorithm || 'SHA1',
+  });
+  return { issuer: item.issuer, account: item.account, link: `otpauth://totp/${label}?${params}` };
+});
+
 let clipboardTimer = null;
 ipcMain.handle('accounts:copy', (_event, id) => {
   if (!vaultData) throw new Error('Vault is locked.');

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('nguard', {
   setAccountIcon: (id) => ipcRenderer.invoke('accounts:setIcon', id),
   clearAccountIcon: (id) => ipcRenderer.invoke('accounts:clearIcon', id),
   reorderAccounts: (ids) => ipcRenderer.invoke('accounts:reorder', ids),
+  accountQrLink: (id) => ipcRenderer.invoke('accounts:qrLink', id),
   copyCode: (id) => ipcRenderer.invoke('accounts:copy', id),
   setHideCodes: (hide) => ipcRenderer.invoke('settings:setHideCodes', hide),
   importQrImage: () => ipcRenderer.invoke('import:qrImage'),
