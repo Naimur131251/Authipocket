@@ -1,8 +1,10 @@
-// Preload holo screen (renderer) ar main process-er majher setu.
-// Web project-e eta API route-er moto: screen shudhu ekhane deya
-// function-guloi call korte parbe, er baire kichu na.
+// Preload = screen ar main process-er majher setu (API route-er moto).
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('nguard', {
-  ping: () => ipcRenderer.invoke('app:ping'),
+  vaultStatus: () => ipcRenderer.invoke('vault:status'),
+  unlockVault: (password) => ipcRenderer.invoke('vault:unlock', password),
+  lockVault: () => ipcRenderer.invoke('vault:lock'),
+  enablePassword: (password) => ipcRenderer.invoke('vault:enablePassword', password),
+  disablePassword: (password) => ipcRenderer.invoke('vault:disablePassword', password),
 });

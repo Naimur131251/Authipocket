@@ -11,10 +11,37 @@
   <main class="screen">
     <img class="logo" src="../../assets/logo.png" alt="NGuard Authenticator logo" />
     <h1>NGuard Authenticator</h1>
-    <p class="sub">Phase 1 · Step 1 — Electron setup test</p>
-    <button id="pingBtn" type="button">Test connection</button>
-    <p id="result" class="result" aria-live="polite"></p>
-    <p class="note">Ei window-ta browser-e na, tomar PC-r desktop app hishebe khuleche — etai Electron.</p>
+
+    <!-- Shudhu master password lock chalu thaklei ei screen ashbe -->
+    <section id="lockView" class="panel" hidden>
+      <p class="sub">Vault unlock korte master password dao</p>
+      <label>Master password
+        <input id="unlockPassword" type="password" autocomplete="current-password" />
+      </label>
+      <button id="unlockBtn" type="button">Unlock</button>
+      <p id="unlockError" class="error" aria-live="polite"></p>
+    </section>
+
+    <section id="homeView" class="panel" hidden>
+      <p class="ok">✅ Vault open</p>
+      <p id="accountInfo" class="sub"></p>
+      <p class="note">Step 2 pass hole porer step-e code engine ashbe — account add kore 6-digit code dekha jabe.</p>
+
+      <div class="settings">
+        <h2>App lock</h2>
+        <p id="lockState" class="sub"></p>
+        <label id="settingsPasswordWrap">Master password
+          <input id="settingsPassword" type="password" autocomplete="new-password" />
+        </label>
+        <label id="settingsConfirmWrap">Confirm password
+          <input id="settingsConfirm" type="password" autocomplete="new-password" />
+        </label>
+        <button id="toggleLockBtn" type="button"></button>
+        <button id="lockNowBtn" type="button" class="secondary" hidden>Lock now</button>
+        <p id="settingsError" class="error" aria-live="polite"></p>
+        <p id="settingsOk" class="ok-small" aria-live="polite"></p>
+      </div>
+    </section>
   </main>
   <script src="app.js"></script>
 </body>

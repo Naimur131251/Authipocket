@@ -1,14 +1,23 @@
+# Dependencies — npm install diye abar ashbe
 node_modules/
+
+# Build output (Phase 2 installer)
 dist/
 out/
 release/
+
+# Secret / backup — kokhono GitHub-e na
 vault.json
 *.nguardbackup
 .env
 .env.*
+
+# Logs / temp
 *.log
 *.tmp
 coverage/
+
+# OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
