@@ -34,6 +34,11 @@ function render(status) {
     return;
   }
   accountInfo.textContent = `Accounts: ${status.accountCount}`;
+  if (typeof status.hideCodes === 'boolean' && typeof codesHidden !== 'undefined') {
+    codesHidden = status.hideCodes;
+    const hb = document.getElementById('hideBtn');
+    if (hb) hb.textContent = codesHidden ? 'Show codes' : 'Hide codes';
+  }
   const passwordOn = protectionMode === 'password';
   lockState.textContent = passwordOn
     ? 'Master password lock chalu ache. App khulle password chaibe.'
@@ -108,44 +113,110 @@ function formatCode(code) {
   return `${code.slice(0, half)} ${code.slice(half)}`;
 }
 
+const searchInput = document.getElementById('search');
+const hideBtn = document.getElementById('hideBtn');
+const toast = document.getElementById('toast');
+const addLink = document.getElementById('addLink');
+const addLinkBtn = document.getElementById('addLinkBtn');
+let codesHidden = false;
+let editingId = null;
+
+const AVATAR_COLORS = ['#2dd4bf', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#4ade80'];
+function avatarColor(text) {
+  let sum = 0;
+  for (const ch of text) sum += ch.charCodeAt(0);
+  return AVATAR_COLORS[sum % AVATAR_COLORS.length];
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  setTimeout(() => { toast.textContent = ''; }, 2500);
+}
+
 async function refreshCards() {
   if (homeView.hidden) return;
   try {
-    const accounts = await window.nguard.listAccounts();
-    emptyInfo.hidden = accounts.length > 0;
+    const all = await window.nguard.listAccounts();
+    const query = searchInput.value.trim().toLowerCase();
+    const accounts = query
+      ? all.filter((a) => `${a.issuer} ${a.account}`.toLowerCase().includes(query))
+      : all;
+    emptyInfo.hidden = all.length > 0;
+    emptyInfo.textContent = 'Ekhono account nei. Niche test account add kore code dekho.';
+    if (all.length > 0 && accounts.length === 0) {
+      emptyInfo.hidden = false;
+      emptyInfo.textContent = 'Search-e kichu pawa gelo na.';
+    }
     cardsEl.replaceChildren();
     for (const a of accounts) {
       const card = document.createElement('div');
       card.className = 'card';
+      const head = document.createElement('div');
+      head.className = 'head';
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.style.background = avatarColor(a.issuer);
+      avatar.textContent = (a.issuer[0] || '?').toUpperCase();
+      const titles = document.createElement('div');
       const issuer = document.createElement('div');
       issuer.className = 'issuer';
       issuer.textContent = a.issuer;
       const account = document.createElement('div');
       account.className = 'account';
       account.textContent = a.account;
+      titles.append(issuer, account);
+      head.append(avatar, titles);
       const code = document.createElement('div');
-      code.className = 'code';
+      code.className = codesHidden ? 'code hidden-code' : 'code';
+      code.title = 'Click to copy';
       code.textContent = formatCode(a.code);
+      code.addEventListener('click', async () => {
+        await window.nguard.copyCode(a.id);
+        showToast(`Copied ${a.issuer} code`);
+      });
       const meta = document.createElement('div');
       meta.className = 'meta';
       const next = document.createElement('span');
-      next.textContent = `Next: ${formatCode(a.nextCode)} · ${a.secondsRemaining}s`;
+      next.textContent = codesHidden
+        ? `${a.secondsRemaining}s`
+        : `Next: ${formatCode(a.nextCode)} · ${a.secondsRemaining}s`;
+      const actions = document.createElement('span');
+      actions.className = 'actions';
+      const edit = document.createElement('button');
+      edit.className = 'edit';
+      edit.type = 'button';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', () => {
+        editingId = a.id;
+        addIssuer.value = a.issuer;
+        addAccount.value = a.account;
+        addSecret.value = '';
+        addSecret.placeholder = 'Secret change hobe na';
+        addBtn.textContent = 'Save edit';
+        addIssuer.focus();
+      });
       const del = document.createElement('button');
       del.className = 'delete';
       del.type = 'button';
       del.textContent = 'Delete';
       del.addEventListener('click', async () => {
+        if (del.textContent !== 'Sure?') {
+          del.textContent = 'Sure?';
+          setTimeout(() => { del.textContent = 'Delete'; }, 3000);
+          return;
+        }
         render(await window.nguard.deleteAccount(a.id));
         refreshCards();
       });
-      meta.append(next, del);
+      actions.append(edit, del);
+      meta.append(next, actions);
       const bar = document.createElement('div');
       bar.className = 'bar';
       const fill = document.createElement('div');
       fill.className = 'bar-fill';
       fill.style.width = `${(a.secondsRemaining / a.period) * 100}%`;
       bar.append(fill);
-      card.append(issuer, account, code, meta, bar);
+      card.append(head, code, meta, bar);
       cardsEl.append(card);
     }
   } catch {
@@ -153,15 +224,56 @@ async function refreshCards() {
   }
 }
 
+searchInput.addEventListener('input', refreshCards);
+
+hideBtn.addEventListener('click', async () => {
+  codesHidden = !codesHidden;
+  hideBtn.textContent = codesHidden ? 'Show codes' : 'Hide codes';
+  render(await window.nguard.setHideCodes(codesHidden));
+  refreshCards();
+});
+
+addLinkBtn.addEventListener('click', async () => {
+  addError.textContent = '';
+  addLinkBtn.disabled = true;
+  try {
+    const status = await window.nguard.addAccountLink(addLink.value);
+    addLink.value = '';
+    render(status);
+    refreshCards();
+    showToast('Account added from link');
+  } catch (err) {
+    addError.textContent = cleanError(err);
+  } finally {
+    addLinkBtn.disabled = false;
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (!event.ctrlKey) return;
+  const key = event.key.toLowerCase();
+  if (key === 'k') { event.preventDefault(); searchInput.focus(); }
+  if (key === 'n') { event.preventDefault(); addIssuer.focus(); }
+  if (key === 'l' && protectionMode === 'password' && !homeView.hidden) {
+    event.preventDefault();
+    lockNowBtn.click();
+  }
+});
+
 addBtn.addEventListener('click', async () => {
   addError.textContent = '';
   addBtn.disabled = true;
   try {
-    const status = await window.nguard.addAccount({
-      issuer: addIssuer.value,
-      account: addAccount.value,
-      secret: addSecret.value,
-    });
+    const status = editingId
+      ? await window.nguard.updateAccount(editingId, addIssuer.value, addAccount.value)
+      : await window.nguard.addAccount({
+        issuer: addIssuer.value,
+        account: addAccount.value,
+        secret: addSecret.value,
+      });
+    editingId = null;
+    addBtn.textContent = 'Add account';
+    addSecret.placeholder = 'JBSWY3DPEHPK3PXP';
     addSecret.value = '';
     render(status);
     refreshCards();

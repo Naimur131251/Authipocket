@@ -105,3 +105,19 @@ input[type="text"] {
   border: 1px solid #1e293b; border-radius: 12px; padding: 12px 14px;
   background: #0b1220; color: #f8fafc; font-size: 15px; outline: none;
 }
+.toolbar { display: flex; gap: 8px; width: 100%; }
+.toolbar input { flex: 1; }
+button.small { padding: 10px 14px; font-size: 14px; white-space: nowrap; }
+.card .head { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; color: #04211d; font-size: 17px;
+}
+.card .code { cursor: pointer; }
+.card .code.hidden-code { filter: blur(9px); }
+.card .actions { display: flex; gap: 4px; }
+.card .edit {
+  border: 0; background: none; color: #94a3b8; cursor: pointer;
+  font-size: 13px; padding: 4px;
+}

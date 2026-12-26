@@ -25,6 +25,11 @@
     <section id="homeView" class="panel" hidden>
       <p class="ok">✅ Vault open</p>
       <p id="accountInfo" class="sub"></p>
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="Search account... (Ctrl+K)" />
+        <button id="hideBtn" type="button" class="secondary small">Hide codes</button>
+      </div>
+      <p id="toast" class="ok-small" aria-live="polite"></p>
       <div id="cards" class="cards"></div>
       <p id="emptyInfo" class="note">Ekhono account nei. Niche test account add kore code dekho.</p>
 
@@ -40,6 +45,10 @@
           <input id="addSecret" type="text" placeholder="JBSWY3DPEHPK3PXP" autocomplete="off" />
         </label>
         <button id="addBtn" type="button">Add account</button>
+        <label>Or paste otpauth link
+          <input id="addLink" type="text" placeholder="otpauth://totp/..." autocomplete="off" />
+        </label>
+        <button id="addLinkBtn" type="button" class="secondary">Add from link</button>
         <p id="addError" class="error" aria-live="polite"></p>
       </div>
 

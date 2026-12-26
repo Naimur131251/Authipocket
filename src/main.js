@@ -5,7 +5,7 @@
 // Windows account-er key diye wrap kora (safeStorage/DPAPI), tai vault
 // file onno PC ba onno Windows user khulte parbe na.
 // Optional: Settings theke master password lock chalu kora jay.
-const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, clipboard } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -14,6 +14,7 @@ const {
   emptyVaultData, writeVaultFile, readVaultObject,
 } = require('./core/vault');
 const { totp, validateAccountInput } = require('./core/totp');
+const { parseOtpauthLink } = require('./core/otpauth');
 const crypto = require('node:crypto');
 
 app.setName('NGuard Authenticator');
@@ -35,6 +36,7 @@ function status() {
     locked: vaultData === null,
     protectionMode,
     accountCount: vaultData ? vaultData.accounts.length : 0,
+    hideCodes: Boolean(vaultData?.settings?.hideCodes),
   };
 }
 
@@ -75,6 +77,10 @@ function openVaultOnStart() {
     const keyB64 = safeStorage.decryptString(Buffer.from(vault.protection.wrappedKey, 'base64'));
     vaultKey = Buffer.from(keyB64, 'base64');
     vaultData = decryptVault(vault, vaultKey);
+    if (!vaultData.settings?.uiV2) {
+      vaultData.settings = { ...vaultData.settings, hideCodes: false, uiV2: true };
+      saveAccounts();
+    }
   }
 }
 
@@ -191,6 +197,57 @@ ipcMain.handle('accounts:add', (_event, input) => {
 ipcMain.handle('accounts:delete', (_event, id) => {
   if (!vaultData) throw new Error('Vault is locked.');
   vaultData.accounts = vaultData.accounts.filter((a) => a.id !== id);
+  saveAccounts();
+  return status();
+});
+
+
+ipcMain.handle('accounts:addLink', (_event, link) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const clean = parseOtpauthLink(link);
+  const duplicate = vaultData.accounts.some(
+    (a) => a.issuer === clean.issuer && a.account === clean.account && a.secret === clean.secret,
+  );
+  if (duplicate) throw new Error('This account is already added.');
+  vaultData.accounts.push({
+    id: crypto.randomUUID(), ...clean, createdAt: new Date().toISOString(),
+  });
+  saveAccounts();
+  return status();
+});
+
+ipcMain.handle('accounts:update', (_event, id, issuer, account) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const item = vaultData.accounts.find((a) => a.id === id);
+  if (!item) throw new Error('Account not found.');
+  const cleanIssuer = String(issuer || '').trim().slice(0, 80);
+  const cleanAccount = String(account || '').trim().slice(0, 120);
+  if (!cleanIssuer || !cleanAccount) throw new Error('Issuer and account are required.');
+  item.issuer = cleanIssuer;
+  item.account = cleanAccount;
+  saveAccounts();
+  return status();
+});
+
+let clipboardTimer = null;
+ipcMain.handle('accounts:copy', (_event, id) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const item = vaultData.accounts.find((a) => a.id === id);
+  if (!item) throw new Error('Account not found.');
+  const { code } = totp(item.secret, {
+    period: item.period, digits: item.digits, algorithm: item.algorithm,
+  });
+  clipboard.writeText(code);
+  clearTimeout(clipboardTimer);
+  clipboardTimer = setTimeout(() => {
+    if (clipboard.readText() === code) clipboard.clear();
+  }, 30000);
+  return { copied: true };
+});
+
+ipcMain.handle('settings:setHideCodes', (_event, hide) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  vaultData.settings = { ...vaultData.settings, hideCodes: Boolean(hide), uiV2: true };
   saveAccounts();
   return status();
 });

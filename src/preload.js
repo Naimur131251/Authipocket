@@ -10,4 +10,8 @@ contextBridge.exposeInMainWorld('nguard', {
   listAccounts: () => ipcRenderer.invoke('accounts:list'),
   addAccount: (input) => ipcRenderer.invoke('accounts:add', input),
   deleteAccount: (id) => ipcRenderer.invoke('accounts:delete', id),
+  addAccountLink: (link) => ipcRenderer.invoke('accounts:addLink', link),
+  updateAccount: (id, issuer, account) => ipcRenderer.invoke('accounts:update', id, issuer, account),
+  copyCode: (id) => ipcRenderer.invoke('accounts:copy', id),
+  setHideCodes: (hide) => ipcRenderer.invoke('settings:setHideCodes', hide),
 });
