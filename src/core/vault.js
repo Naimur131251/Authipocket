@@ -103,7 +103,31 @@ function readVaultObject(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
+// Portable encrypted backup (.nguardbackup): backup password diye khule,
+// jekono PC-te import kora jay. App lock-er password theke alada hote pare.
+function createBackup(data, password) {
+  const key = generateVaultKey();
+  return {
+    type: 'nguard-backup',
+    ...encryptVault(
+      { accounts: data.accounts, exportedAt: new Date().toISOString() },
+      key,
+      wrapKeyWithPassword(key, password),
+    ),
+  };
+}
+
+function readBackup(backup, password) {
+  if (!backup || backup.type !== 'nguard-backup') {
+    throw new Error('This is not an NGuard backup file.');
+  }
+  const key = unwrapKeyWithPassword(backup.protection, password);
+  return decryptVault(backup, key);
+}
+
 module.exports = {
+  createBackup,
+  readBackup,
   generateVaultKey,
   encryptVault,
   decryptVault,

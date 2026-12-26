@@ -14,4 +14,8 @@ contextBridge.exposeInMainWorld('nguard', {
   updateAccount: (id, issuer, account) => ipcRenderer.invoke('accounts:update', id, issuer, account),
   copyCode: (id) => ipcRenderer.invoke('accounts:copy', id),
   setHideCodes: (hide) => ipcRenderer.invoke('settings:setHideCodes', hide),
+  importQrImage: () => ipcRenderer.invoke('import:qrImage'),
+  exportBackup: (password) => ipcRenderer.invoke('backup:export', password),
+  importBackup: (password) => ipcRenderer.invoke('backup:import', password),
+  chooseBackupFolder: () => ipcRenderer.invoke('backup:chooseFolder'),
 });

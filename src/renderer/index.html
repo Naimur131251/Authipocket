@@ -52,6 +52,22 @@
         <p id="addError" class="error" aria-live="polite"></p>
       </div>
 
+
+      <div class="settings">
+        <h2>Import &amp; backup</h2>
+        <button id="importQrBtn" type="button">Import QR image</button>
+        <p class="note">Google Authenticator export QR ba single account QR image. Import-er por QR image-ta phone ar PC theke delete kore dio — otay secret ache, kauke pathio na.</p>
+        <label>Backup password
+          <input id="backupPassword" type="password" autocomplete="new-password" />
+        </label>
+        <button id="exportBackupBtn" type="button" class="secondary">Export encrypted backup</button>
+        <button id="importBackupBtn" type="button" class="secondary">Import backup</button>
+        <button id="backupFolderBtn" type="button" class="secondary">Choose auto backup folder</button>
+        <p id="backupFolderInfo" class="sub"></p>
+        <p id="backupError" class="error" aria-live="polite"></p>
+        <p id="backupOk" class="ok-small" aria-live="polite"></p>
+      </div>
+
       <div class="settings">
         <h2>App lock</h2>
         <p id="lockState" class="sub"></p>

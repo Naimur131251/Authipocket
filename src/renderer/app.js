@@ -34,6 +34,12 @@ function render(status) {
     return;
   }
   accountInfo.textContent = `Accounts: ${status.accountCount}`;
+  const folderInfo = document.getElementById('backupFolderInfo');
+  if (folderInfo) {
+    folderInfo.textContent = status.backupFolder
+      ? `Auto backup: ${status.backupFolder}`
+      : 'Auto backup folder set kora nei.';
+  }
   if (typeof status.hideCodes === 'boolean' && typeof codesHidden !== 'undefined') {
     codesHidden = status.hideCodes;
     const hb = document.getElementById('hideBtn');
@@ -287,3 +293,74 @@ addBtn.addEventListener('click', async () => {
 // Proti second-e code/countdown refresh (home screen-e thakle)
 cardTimer = setInterval(refreshCards, 1000);
 refreshCards();
+
+// --- Step 5: QR import + backup ---
+const importQrBtn = document.getElementById('importQrBtn');
+const backupPassword = document.getElementById('backupPassword');
+const exportBackupBtn = document.getElementById('exportBackupBtn');
+const importBackupBtn = document.getElementById('importBackupBtn');
+const backupFolderBtn = document.getElementById('backupFolderBtn');
+const backupFolderInfo = document.getElementById('backupFolderInfo');
+const backupError = document.getElementById('backupError');
+const backupOk = document.getElementById('backupOk');
+
+function backupMessage(error, ok) {
+  backupError.textContent = error || '';
+  backupOk.textContent = ok || '';
+}
+
+importQrBtn.addEventListener('click', async () => {
+  backupMessage('', '');
+  importQrBtn.disabled = true;
+  try {
+    const result = await window.nguard.importQrImage();
+    if (!result.canceled) {
+      render(result.status);
+      refreshCards();
+      backupMessage('', `Imported ${result.added} account(s), skipped ${result.skipped}. QR image-ta ekhon delete kore dao.`);
+    }
+  } catch (err) {
+    backupMessage(cleanError(err), '');
+  } finally {
+    importQrBtn.disabled = false;
+  }
+});
+
+exportBackupBtn.addEventListener('click', async () => {
+  backupMessage('', '');
+  try {
+    const result = await window.nguard.exportBackup(backupPassword.value);
+    if (!result.canceled) {
+      backupPassword.value = '';
+      backupMessage('', `Backup saved (${result.accountCount} account). Password-ta mone rekho.`);
+    }
+  } catch (err) {
+    backupMessage(cleanError(err), '');
+  }
+});
+
+importBackupBtn.addEventListener('click', async () => {
+  backupMessage('', '');
+  try {
+    const result = await window.nguard.importBackup(backupPassword.value);
+    if (!result.canceled) {
+      backupPassword.value = '';
+      render(result.status);
+      refreshCards();
+      backupMessage('', `Imported ${result.added} account(s), skipped ${result.skipped}.`);
+    }
+  } catch (err) {
+    backupMessage(cleanError(err), '');
+  }
+});
+
+backupFolderBtn.addEventListener('click', async () => {
+  backupMessage('', '');
+  try {
+    const result = await window.nguard.chooseBackupFolder();
+    render(result.status);
+    if (!result.canceled) backupMessage('', 'Auto backup folder set hoyeche.');
+  } catch (err) {
+    backupMessage(cleanError(err), '');
+  }
+});

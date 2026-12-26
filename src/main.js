@@ -5,16 +5,18 @@
 // Windows account-er key diye wrap kora (safeStorage/DPAPI), tai vault
 // file onno PC ba onno Windows user khulte parbe na.
 // Optional: Settings theke master password lock chalu kora jay.
-const { app, BrowserWindow, ipcMain, safeStorage, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, clipboard, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
   generateVaultKey, encryptVault, decryptVault,
   wrapKeyWithPassword, unwrapKeyWithPassword, decryptLegacyVault,
-  emptyVaultData, writeVaultFile, readVaultObject,
+  emptyVaultData, writeVaultFile, readVaultObject, createBackup, readBackup,
 } = require('./core/vault');
 const { totp, validateAccountInput } = require('./core/totp');
 const { parseOtpauthLink } = require('./core/otpauth');
+const { parseMigrationLink } = require('./core/migration');
+const { decodeQrImage } = require('./core/qr-image');
 const crypto = require('node:crypto');
 
 app.setName('NGuard Authenticator');
@@ -37,6 +39,7 @@ function status() {
     protectionMode,
     accountCount: vaultData ? vaultData.accounts.length : 0,
     hideCodes: Boolean(vaultData?.settings?.hideCodes),
+    backupFolder: vaultData?.settings?.backupFolder || '',
   };
 }
 
@@ -58,6 +61,32 @@ function saveVault(protection) {
 
 function saveAccounts() {
   saveVault(currentProtection);
+  const folder = vaultData?.settings?.backupFolder;
+  if (folder) {
+    try {
+      fs.mkdirSync(folder, { recursive: true });
+      fs.copyFileSync(vaultPath(), path.join(folder, 'nguard-vault-auto-backup.json'));
+    } catch {
+      // auto backup fail hole app-er kaj atkabe na
+    }
+  }
+}
+
+function mergeAccounts(incoming) {
+  let added = 0;
+  let skipped = 0;
+  for (const clean of incoming) {
+    const duplicate = vaultData.accounts.some(
+      (a) => a.issuer === clean.issuer && a.account === clean.account && a.secret === clean.secret,
+    );
+    if (duplicate) { skipped += 1; continue; }
+    vaultData.accounts.push({
+      id: crypto.randomUUID(), ...clean, createdAt: new Date().toISOString(),
+    });
+    added += 1;
+  }
+  if (added > 0) saveAccounts();
+  return { added, skipped };
 }
 
 // App shurute: vault na thakle baniye nao, device mode hole direct khulo,
@@ -250,6 +279,81 @@ ipcMain.handle('settings:setHideCodes', (_event, hide) => {
   vaultData.settings = { ...vaultData.settings, hideCodes: Boolean(hide), uiV2: true };
   saveAccounts();
   return status();
+});
+
+
+// Google Authenticator export QR image / single otpauth QR import
+ipcMain.handle('import:qrImage', async () => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choose QR image',
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }],
+    properties: ['openFile'],
+  });
+  if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
+  const link = decodeQrImage(picked.filePaths[0]);
+  let result;
+  if (link.startsWith('otpauth-migration://')) {
+    const parsed = parseMigrationLink(link);
+    result = mergeAccounts(parsed.accounts);
+    result.skipped += parsed.skipped;
+  } else if (link.startsWith('otpauth://')) {
+    result = mergeAccounts([parseOtpauthLink(link)]);
+  } else {
+    throw new Error('This QR is not an authenticator QR.');
+  }
+  return { ...result, status: status() };
+});
+
+ipcMain.handle('backup:export', async (_event, password) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  checkPasswordInput(password);
+  const picked = await dialog.showSaveDialog(mainWindow, {
+    title: 'Save encrypted backup',
+    defaultPath: 'nguard-backup.nguardbackup',
+    filters: [{ name: 'NGuard backup', extensions: ['nguardbackup'] }],
+  });
+  if (picked.canceled || !picked.filePath) return { canceled: true };
+  fs.writeFileSync(picked.filePath, JSON.stringify(createBackup(vaultData, password), null, 2));
+  return { saved: true, accountCount: vaultData.accounts.length };
+});
+
+ipcMain.handle('backup:import', async (_event, password) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  checkPasswordInput(password);
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choose NGuard backup',
+    filters: [{ name: 'NGuard backup', extensions: ['nguardbackup'] }],
+    properties: ['openFile'],
+  });
+  if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
+  let backup;
+  try {
+    backup = JSON.parse(fs.readFileSync(picked.filePaths[0], 'utf8'));
+  } catch {
+    throw new Error('Backup file could not be read.');
+  }
+  let data;
+  try {
+    data = readBackup(backup, password);
+  } catch {
+    throw new Error('Wrong backup password or damaged backup file.');
+  }
+  const incoming = (data.accounts || []).map((a) => validateAccountInput(a));
+  const result = mergeAccounts(incoming);
+  return { ...result, status: status() };
+});
+
+ipcMain.handle('backup:chooseFolder', async () => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choose auto backup folder',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (picked.canceled || !picked.filePaths[0]) return { canceled: true, status: status() };
+  vaultData.settings = { ...vaultData.settings, backupFolder: picked.filePaths[0] };
+  saveAccounts();
+  return { status: status() };
 });
 
 app.whenReady().then(() => {
