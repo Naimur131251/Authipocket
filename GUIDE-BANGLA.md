@@ -248,3 +248,11 @@ dui theme-i ache. LICENSE (MIT) jog holo.
 Test: pack replace -> `npm start` -> prottek sidebar tab ghure
 dekho, search/hide/code copy ager moto chole kina, theme bodle
 dekho, screenshot pathao.
+
+## Phase 3 Step 2 — Section: Recent / Favorites / Group / Issuer
+
+Accounts page-er upore section chip: All, Recent (code copy
+korlei ekhane ashbe, shesh copy age), Favorites (card-er star),
+group (Add/Edit-e group dile, jemon Google/Work), ar issuer
+onujayi auto section (Google, GitHub...). Search section-er
+bhetorei kaj kore.

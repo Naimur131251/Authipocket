@@ -150,6 +150,7 @@ const toast = document.getElementById('toast');
 const addLink = document.getElementById('addLink');
 const addLinkBtn = document.getElementById('addLinkBtn');
 let codesHidden = false;
+let activeSection = 'All';
 let editingId = null;
 
 const AVATAR_COLORS = ['#2dd4bf', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#4ade80'];
@@ -164,19 +165,55 @@ function showToast(message) {
   setTimeout(() => { toast.textContent = ''; }, 2500);
 }
 
+function renderSectionChips(all) {
+  const chipsEl = document.getElementById('sectionChips');
+  if (!chipsEl) return;
+  const groups = [...new Set(all.map((a) => a.group).filter(Boolean))].sort();
+  const issuers = [...new Set(all.map((a) => a.issuer))].sort();
+  const sections = [
+    ['All', 'All'],
+    ['Recent', 'Recent'],
+    ['Favorites', '★ Favorites'],
+    ...groups.map((g) => [`group:${g}`, g]),
+    ...issuers.filter((i) => !groups.includes(i)).map((i) => [`issuer:${i}`, i]),
+  ];
+  if (!sections.some(([key]) => key === activeSection)) activeSection = 'All';
+  chipsEl.replaceChildren();
+  for (const [key, label] of sections) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = key === activeSection ? 'chip active' : 'chip';
+    chip.textContent = label;
+    chip.addEventListener('click', () => { activeSection = key; refreshCards(); });
+    chipsEl.append(chip);
+  }
+}
+
 async function refreshCards() {
   if (homeView.hidden) return;
   try {
     const all = await window.nguard.listAccounts();
     const query = searchInput.value.trim().toLowerCase();
+    renderSectionChips(all);
+    let sectionAccounts = all;
+    if (activeSection === 'Recent') {
+      sectionAccounts = all.filter((a) => a.lastUsedAt)
+        .sort((x, y) => String(y.lastUsedAt).localeCompare(String(x.lastUsedAt)));
+    } else if (activeSection === 'Favorites') {
+      sectionAccounts = all.filter((a) => a.favorite);
+    } else if (activeSection.startsWith('group:')) {
+      sectionAccounts = all.filter((a) => (a.group || '') === activeSection.slice(6));
+    } else if (activeSection.startsWith('issuer:')) {
+      sectionAccounts = all.filter((a) => a.issuer === activeSection.slice(7));
+    }
     const accounts = query
-      ? all.filter((a) => `${a.issuer} ${a.account}`.toLowerCase().includes(query))
-      : all;
+      ? sectionAccounts.filter((a) => `${a.issuer} ${a.account} ${a.group || ''}`.toLowerCase().includes(query))
+      : sectionAccounts;
     emptyInfo.hidden = all.length > 0;
     emptyInfo.textContent = 'Ekhono account nei. Niche test account add kore code dekho.';
     if (all.length > 0 && accounts.length === 0) {
       emptyInfo.hidden = false;
-      emptyInfo.textContent = 'Search-e kichu pawa gelo na.';
+      emptyInfo.textContent = activeSection === 'Recent' ? 'Ekhono kono code copy koro ni. Code copy korlei Recent-e ashbe.' : 'Ei section-e kichu pawa gelo na.';
     }
     cardsEl.replaceChildren();
     for (const a of accounts) {
@@ -196,7 +233,22 @@ async function refreshCards() {
       account.className = 'account';
       account.textContent = a.account;
       titles.append(issuer, account);
-      head.append(avatar, titles);
+      if (a.group) {
+        const groupTag = document.createElement('div');
+        groupTag.className = 'group-tag';
+        groupTag.textContent = a.group;
+        titles.append(groupTag);
+      }
+      const star = document.createElement('button');
+      star.type = 'button';
+      star.className = a.favorite ? 'star active' : 'star';
+      star.textContent = a.favorite ? '★' : '☆';
+      star.title = 'Favorite';
+      star.addEventListener('click', async () => {
+        render(await window.nguard.setAccountMeta(a.id, { favorite: !a.favorite }));
+        refreshCards();
+      });
+      head.append(avatar, titles, star);
       const code = document.createElement('div');
       code.className = codesHidden ? 'code hidden-code' : 'code';
       code.title = 'Click to copy';
@@ -221,6 +273,8 @@ async function refreshCards() {
         editingId = a.id;
         addIssuer.value = a.issuer;
         addAccount.value = a.account;
+        document.getElementById('addGroup').value = a.group || '';
+        showTab('add');
         addSecret.value = '';
         addSecret.placeholder = 'Secret change hobe na';
         addBtn.textContent = 'Save edit';
@@ -284,7 +338,7 @@ document.addEventListener('keydown', (event) => {
   if (!event.ctrlKey) return;
   const key = event.key.toLowerCase();
   if (key === 'k') { event.preventDefault(); searchInput.focus(); }
-  if (key === 'n') { event.preventDefault(); addIssuer.focus(); }
+  if (key === 'n') { event.preventDefault(); showTab('add'); addIssuer.focus(); }
   if (key === 'l' && protectionMode === 'password' && !homeView.hidden) {
     event.preventDefault();
     lockNowBtn.click();
@@ -296,10 +350,11 @@ addBtn.addEventListener('click', async () => {
   addBtn.disabled = true;
   try {
     const status = editingId
-      ? await window.nguard.updateAccount(editingId, addIssuer.value, addAccount.value)
+      ? await window.nguard.updateAccount(editingId, addIssuer.value, addAccount.value, document.getElementById('addGroup').value)
       : await window.nguard.addAccount({
         issuer: addIssuer.value,
         account: addAccount.value,
+        group: document.getElementById('addGroup').value,
         secret: addSecret.value,
       });
     editingId = null;

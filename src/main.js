@@ -275,6 +275,8 @@ ipcMain.handle('accounts:list', () => {
     });
     return {
       id: a.id, issuer: a.issuer, account: a.account,
+      favorite: Boolean(a.favorite), group: a.group || '',
+      lastUsedAt: a.lastUsedAt || null,
       code: result.code, nextCode: result.nextCode,
       secondsRemaining: result.secondsRemaining, period: a.period,
     };
@@ -289,7 +291,10 @@ ipcMain.handle('accounts:add', (_event, input) => {
   );
   if (duplicate) throw new Error('This account is already added.');
   vaultData.accounts.push({
-    id: crypto.randomUUID(), ...clean, createdAt: new Date().toISOString(),
+    id: crypto.randomUUID(), ...clean,
+    group: String(input?.group || '').trim().slice(0, 40),
+    favorite: false, lastUsedAt: null,
+    createdAt: new Date().toISOString(),
   });
   saveAccounts();
   return status();
@@ -317,7 +322,7 @@ ipcMain.handle('accounts:addLink', (_event, link) => {
   return status();
 });
 
-ipcMain.handle('accounts:update', (_event, id, issuer, account) => {
+ipcMain.handle('accounts:update', (_event, id, issuer, account, group) => {
   if (!vaultData) throw new Error('Vault is locked.');
   const item = vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
@@ -326,6 +331,17 @@ ipcMain.handle('accounts:update', (_event, id, issuer, account) => {
   if (!cleanIssuer || !cleanAccount) throw new Error('Issuer and account are required.');
   item.issuer = cleanIssuer;
   item.account = cleanAccount;
+  item.group = String(group || '').trim().slice(0, 40);
+  saveAccounts();
+  return status();
+});
+
+
+ipcMain.handle('accounts:meta', (_event, id, patch) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const item = vaultData.accounts.find((a) => a.id === id);
+  if (!item) throw new Error('Account not found.');
+  if (typeof patch?.favorite === 'boolean') item.favorite = patch.favorite;
   saveAccounts();
   return status();
 });
@@ -339,6 +355,8 @@ ipcMain.handle('accounts:copy', (_event, id) => {
     period: item.period, digits: item.digits, algorithm: item.algorithm,
   });
   clipboard.writeText(code);
+  item.lastUsedAt = new Date().toISOString();
+  saveAccounts();
   clearTimeout(clipboardTimer);
   clipboardTimer = setTimeout(() => {
     if (clipboard.readText() === code) clipboard.clear();
