@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+release/
+vault.json
+*.nguardbackup
+.env
+.env.*
+*.log
+*.tmp
+coverage/
+.DS_Store
+Thumbs.db
+.vscode/
