@@ -284,3 +284,13 @@ upore charlei order bodle save hobe.
 Card-er QR button-e account-er QR dekhabe, phone
 authenticator diye scan kore account phone-e neya jabe.
 QR-e secret ache: scan korei Close, screenshot/share na.
+
+## Phase 3 Step 6 — Auto update (v1.1.0)
+
+Installed app kholar 8 second por GitHub Release-e notun
+version ache kina check korbe. Thakle Download/Later
+dialog, download shesh hole Restart now/Later.
+
+Release korar somoy dist folder theke 3ta file-i attach
+korte hobe: Setup exe, latest.yml, .blockmap file.
+latest.yml na dile auto update kaj korbe na.

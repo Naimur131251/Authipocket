@@ -6,6 +6,8 @@
 // file onno PC ba onno Windows user khulte parbe na.
 // Optional: Settings theke master password lock chalu kora jay.
 const { app, BrowserWindow, ipcMain, safeStorage, clipboard, dialog, powerMonitor, Tray, Menu, nativeImage } = require('electron');
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); } catch { autoUpdater = null; }
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -617,6 +619,7 @@ if (!gotLock) {
 }
 
 app.whenReady().then(() => {
+  setupAutoUpdate();
   loadAppSettings();
   applyStartWithWindows();
   powerMonitor.on('lock-screen', lockNow);
@@ -639,3 +642,38 @@ app.on('window-all-closed', () => {
 app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();
 });
+
+
+// --- Auto update (installed app-e, GitHub Release theke) ---
+function setupAutoUpdate() {
+  if (!app.isPackaged || !autoUpdater) return;
+  autoUpdater.autoDownload = false;
+  autoUpdater.on('update-available', async (info) => {
+    const result = await dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: 'Update available',
+      message: `NGuard Authenticator ${info.version} available.`,
+      detail: 'Download kore install korbe?',
+      buttons: ['Download', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (result.response === 0) autoUpdater.downloadUpdate().catch(() => {});
+  });
+  autoUpdater.on('update-downloaded', async () => {
+    const result = await dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: 'Update ready',
+      message: 'Update download hoyeche. Ekhon restart kore install korbe?',
+      buttons: ['Restart now', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (result.response === 0) {
+      isQuitting = true;
+      autoUpdater.quitAndInstall();
+    }
+  });
+  autoUpdater.on('error', () => {});
+  setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 8000);
+}

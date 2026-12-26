@@ -3,7 +3,8 @@
   "dependencies": {
     "jpeg-js": "^0.4.4",
     "jsqr": "^1.4.0",
-    "pngjs": "^7.0.0"
+    "pngjs": "^7.0.0",
+    "electron-updater": "^6.3.9"
   },
   "description": "NGuard Authenticator \u2014 offline PC authenticator",
   "devDependencies": {
@@ -19,7 +20,7 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "build": {
     "appId": "com.naimur.nguardauthenticator",
     "productName": "NGuard Authenticator",
@@ -44,6 +45,13 @@
       "createStartMenuShortcut": true,
       "shortcutName": "NGuard Authenticator",
       "artifactName": "NGuard-Authenticator-Setup-${version}.exe"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Naimur131251",
+        "repo": "NGuard-Authenticator"
+      }
+    ]
   }
 }
