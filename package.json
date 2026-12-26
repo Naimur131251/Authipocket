@@ -1,1 +1,49 @@
-{"author":"MD Naimur Rahman","dependencies":{"jpeg-js":"^0.4.4","jsqr":"^1.4.0","pngjs":"^7.0.0"},"description":"NGuard Authenticator — offline PC authenticator","devDependencies":{"electron":"^45.8.2"},"license":"MIT","main":"src/main.js","name":"nguard-authenticator","scripts":{"start":"electron .","test":"node --test"},"version":"0.1.0"}
+{
+  "author": "MD Naimur Rahman",
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0"
+  },
+  "description": "NGuard Authenticator \u2014 offline PC authenticator",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "MIT",
+  "main": "src/main.js",
+  "name": "nguard-authenticator",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis"
+  },
+  "version": "1.0.0",
+  "build": {
+    "appId": "com.naimur.nguardauthenticator",
+    "productName": "NGuard Authenticator",
+    "asar": true,
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NGuard Authenticator",
+      "artifactName": "NGuard-Authenticator-Setup-${version}.exe"
+    }
+  }
+}
