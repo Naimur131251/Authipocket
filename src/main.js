@@ -276,7 +276,7 @@ ipcMain.handle('accounts:list', () => {
     return {
       id: a.id, issuer: a.issuer, account: a.account,
       favorite: Boolean(a.favorite), group: a.group || '',
-      lastUsedAt: a.lastUsedAt || null,
+      lastUsedAt: a.lastUsedAt || null, icon: a.icon || null,
       code: result.code, nextCode: result.nextCode,
       secondsRemaining: result.secondsRemaining, period: a.period,
     };
@@ -342,6 +342,36 @@ ipcMain.handle('accounts:meta', (_event, id, patch) => {
   const item = vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
   if (typeof patch?.favorite === 'boolean') item.favorite = patch.favorite;
+  saveAccounts();
+  return status();
+});
+
+
+ipcMain.handle('accounts:setIcon', async (_event, id) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const item = vaultData.accounts.find((a) => a.id === id);
+  if (!item) throw new Error('Account not found.');
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choose account icon image',
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    properties: ['openFile'],
+  });
+  if (picked.canceled || !picked.filePaths[0]) return { canceled: true, status: status() };
+  const file = picked.filePaths[0];
+  const data = fs.readFileSync(file);
+  if (data.length > 256 * 1024) throw new Error('Icon image must be under 256 KB.');
+  const ext = path.extname(file).toLowerCase();
+  const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+  item.icon = `data:${mime};base64,${data.toString('base64')}`;
+  saveAccounts();
+  return { canceled: false, status: status() };
+});
+
+ipcMain.handle('accounts:clearIcon', (_event, id) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const item = vaultData.accounts.find((a) => a.id === id);
+  if (!item) throw new Error('Account not found.');
+  delete item.icon;
   saveAccounts();
   return status();
 });

@@ -256,3 +256,20 @@ korlei ekhane ashbe, shesh copy age), Favorites (card-er star),
 group (Add/Edit-e group dile, jemon Google/Work), ar issuer
 onujayi auto section (Google, GitHub...). Search section-er
 bhetorei kaj kore.
+
+## Phase 3 Step 3 — Custom icon + README screenshot
+
+Card-er Icon button-e nijer chobi (PNG/JPG/WebP, 256KB-r
+niche) dile setai account icon hobe; Icon-e right-click
+korle default letter icon fire ashbe. README-te app
+screenshot jog hoyeche (assets/screenshot.png).
+
+Account-er issuer onujayi auto service icon boshe (Google,
+GitHub, Facebook, Instagram, LinkedIn, Microsoft, Apple,
+Amazon, X, YouTube, Discord, Telegram, WhatsApp, GitLab,
+npm, Vercel, Render, Cloudflare, Proton, PayPal, Stripe,
+Binance, Coinbase, Dropbox, Slack, Notion, Figma,
+WordPress, Steam, Twitch, Reddit, TikTok, Spotify, Netflix,
+Adobe, DigitalOcean, Heroku, Supabase, Firebase, MongoDB
+shoho). Icon offline bundled, internet lage na. Nijer
+custom icon dile setai age dekhabe.

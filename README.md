@@ -3,6 +3,8 @@
 Offline PC authenticator for Windows. Opens directly like Google
 Authenticator, with an optional master-password app lock.
 
+![NGuard Authenticator](assets/screenshot.png)
+
 ## Features
 
 - TOTP codes (RFC 6238), next-code preview, countdown, click-to-copy

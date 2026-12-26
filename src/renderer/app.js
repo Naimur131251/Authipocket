@@ -223,8 +223,22 @@ async function refreshCards() {
       head.className = 'head';
       const avatar = document.createElement('div');
       avatar.className = 'avatar';
-      avatar.style.background = avatarColor(a.issuer);
-      avatar.textContent = (a.issuer[0] || '?').toUpperCase();
+      const serviceKey = a.issuer.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const service = typeof SERVICE_ICONS !== 'undefined'
+        ? SERVICE_ICONS[serviceKey] || Object.entries(SERVICE_ICONS).find(([k]) => serviceKey.includes(k))?.[1]
+        : null;
+      if (a.icon) {
+        const img = document.createElement('img');
+        img.src = a.icon;
+        img.alt = '';
+        avatar.append(img);
+      } else if (service) {
+        avatar.classList.add('service-avatar');
+        avatar.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="#${service.hex}"><path d="${service.path}"/></svg>`;
+      } else {
+        avatar.style.background = avatarColor(a.issuer);
+        avatar.textContent = (a.issuer[0] || '?').toUpperCase();
+      }
       const titles = document.createElement('div');
       const issuer = document.createElement('div');
       issuer.className = 'issuer';
