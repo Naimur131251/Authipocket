@@ -182,10 +182,10 @@ function createTray() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 430,
-    height: 760,
-    minWidth: 380,
-    minHeight: 600,
+    width: 1080,
+    height: 720,
+    minWidth: 860,
+    minHeight: 560,
     title: 'NGuard Authenticator',
     icon: path.join(__dirname, '..', 'assets', 'icon.ico'),
     backgroundColor: '#0b1220',

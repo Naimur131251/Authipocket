@@ -230,3 +230,21 @@ unlock -> bhul PIN diyeo ekbar dekho.
    `dist/`, `node_modules/` uthche na, tarpor commit + push
 4. GitHub repo -> Releases -> Draft a new release -> tag `v1.0.0`
    -> release notes paste -> `dist`-er exe attach -> Publish
+
+# Phase 3
+
+Promo video/post pore. Baki sob: professional UI, LICENSE,
+README screenshot, custom icon, group/favorite, drag order,
+QR export, Bangla/English toggle, auto update, portable exe,
+landing page.
+
+## Phase 3 Step 1 — Professional UI + LICENSE
+
+Boro window (1080x720), bame sidebar (Accounts / Add account /
+Import & backup / App lock / Settings), upore search bar,
+account card grid akare. Lock screen majhkhane card. Dark/light
+dui theme-i ache. LICENSE (MIT) jog holo.
+
+Test: pack replace -> `npm start` -> prottek sidebar tab ghure
+dekho, search/hide/code copy ager moto chole kina, theme bodle
+dekho, screenshot pathao.

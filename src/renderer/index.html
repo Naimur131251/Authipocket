@@ -9,37 +9,62 @@
 </head>
 <body>
   <main class="screen">
-    <img class="logo" src="../../assets/logo.png" alt="NGuard Authenticator logo" />
-    <h1>NGuard Authenticator</h1>
-
-    <!-- Shudhu master password lock chalu thaklei ei screen ashbe -->
-    <section id="lockView" class="panel" hidden>
-      <p class="sub">Vault unlock korte master password dao</p>
-      <label>Master password
-        <input id="unlockPassword" type="password" autocomplete="current-password" />
-      </label>
-      <button id="unlockBtn" type="button">Unlock</button>
-      <div id="pinUnlockWrap" hidden>
-        <label>Quick unlock PIN
-          <input id="unlockPin" type="password" inputmode="numeric" autocomplete="off" />
+    <section id="lockView" class="lock-screen" hidden>
+      <div class="lock-card">
+        <img class="logo" src="../../assets/logo.png" alt="NGuard Authenticator logo" />
+        <h1>NGuard Authenticator</h1>
+        <p class="sub">Vault unlock korte master password dao</p>
+        <label>Master password
+          <input id="unlockPassword" type="password" autocomplete="current-password" />
         </label>
-        <button id="unlockPinBtn" type="button" class="secondary">PIN diye unlock</button>
+        <button id="unlockBtn" type="button">Unlock</button>
+        <div id="pinUnlockWrap" hidden>
+          <label>Quick unlock PIN
+            <input id="unlockPin" type="password" inputmode="numeric" autocomplete="off" />
+          </label>
+          <button id="unlockPinBtn" type="button" class="secondary">PIN diye unlock</button>
+        </div>
+        <p id="unlockError" class="error" aria-live="polite"></p>
       </div>
-      <p id="unlockError" class="error" aria-live="polite"></p>
     </section>
 
-    <section id="homeView" class="panel" hidden>
-      <p class="ok">✅ Vault open</p>
-      <p id="accountInfo" class="sub"></p>
-      <div class="toolbar">
-        <input id="search" type="text" placeholder="Search account... (Ctrl+K)" />
-        <button id="hideBtn" type="button" class="secondary small">Hide codes</button>
-      </div>
-      <p id="toast" class="ok-small" aria-live="polite"></p>
-      <div id="cards" class="cards"></div>
-      <p id="emptyInfo" class="note">Ekhono account nei. Niche test account add kore code dekho.</p>
+    <section id="homeView" class="shell" hidden>
+      <aside class="sidebar">
+        <div class="brand">
+          <img class="brand-logo" src="../../assets/logo.png" alt="" />
+          <div>
+            <strong>NGuard</strong>
+            <span>Authenticator</span>
+          </div>
+        </div>
+        <nav class="nav">
+          <button type="button" class="nav-item active" data-tab="accounts">Accounts</button>
+          <button type="button" class="nav-item" data-tab="add">Add account</button>
+          <button type="button" class="nav-item" data-tab="import">Import &amp; backup</button>
+          <button type="button" class="nav-item" data-tab="lock">App lock</button>
+          <button type="button" class="nav-item" data-tab="settings">Settings</button>
+        </nav>
+        <div class="sidebar-foot">
+          <p class="ok">● Vault open</p>
+          <p id="accountInfo" class="sub"></p>
+          <p class="note">Offline · No account · No tracker</p>
+        </div>
+      </aside>
 
-      <div class="settings">
+      <div class="content">
+        <header class="topbar">
+          <div class="toolbar">
+            <input id="search" type="text" placeholder="Search account... (Ctrl+K)" />
+            <button id="hideBtn" type="button" class="secondary small">Hide codes</button>
+          </div>
+          <p id="toast" class="ok-small" aria-live="polite"></p>
+        </header>
+
+        <div class="tab-page active" data-page="accounts">
+          <div id="cards" class="cards"></div>
+          <p id="emptyInfo" class="note empty">Ekhono account nei. Add account theke test account jog kore code dekho.</p>
+        </div>
+        <div class="tab-page" data-page="add">      <div class="settings">
         <h2>Add account</h2>
         <label>Issuer / service
           <input id="addIssuer" type="text" placeholder="Test" />
@@ -56,10 +81,8 @@
         </label>
         <button id="addLinkBtn" type="button" class="secondary">Add from link</button>
         <p id="addError" class="error" aria-live="polite"></p>
-      </div>
-
-
-      <div class="settings">
+      </div></div>
+        <div class="tab-page" data-page="import">      <div class="settings">
         <h2>Import &amp; backup</h2>
         <button id="importQrBtn" type="button">Import QR image</button>
         <button id="importOtherBtn" type="button" class="secondary">Import from other app (2FAS/Aegis/Bitwarden/Ente/LastPass)</button>
@@ -73,9 +96,8 @@
         <p id="backupFolderInfo" class="sub"></p>
         <p id="backupError" class="error" aria-live="polite"></p>
         <p id="backupOk" class="ok-small" aria-live="polite"></p>
-      </div>
-
-      <div class="settings">
+      </div></div>
+        <div class="tab-page" data-page="lock">      <div class="settings">
         <h2>App lock</h2>
         <p id="lockState" class="sub"></p>
         <label id="settingsPasswordWrap">Master password
@@ -97,9 +119,8 @@
         <button id="removePinBtn" type="button" class="secondary" hidden>Remove quick unlock PIN</button>
         <p id="settingsError" class="error" aria-live="polite"></p>
         <p id="settingsOk" class="ok-small" aria-live="polite"></p>
-      </div>
-
-      <div class="settings">
+      </div></div>
+        <div class="tab-page" data-page="settings">      <div class="settings">
         <h2>Settings</h2>
         <label>Theme
           <select id="themeSelect">
@@ -124,7 +145,8 @@
         </label>
         <label class="check"><input id="closeToTray" type="checkbox" /> Close korle tray-te thakbe</label>
         <label class="check"><input id="startWithWindows" type="checkbox" /> Windows shuru hole app chalu hobe</label>
-        <p class="note">NGuard Authenticator v1.0.0 · Phase 1 · Offline, no account, no tracker</p>
+        <p class="note">NGuard Authenticator v1.0.0 · Offline · Offline, no account, no tracker</p>
+      </div></div>
       </div>
     </section>
   </main>

@@ -495,3 +495,36 @@ document.getElementById('unlockPinBtn').addEventListener('click', async () => {
     refresh();
   }
 });
+
+// --- Phase 3 Step 1: sidebar tab navigation ---
+function showTab(name) {
+  document.querySelectorAll('.nav-item').forEach((item) => {
+    item.classList.toggle('active', item.dataset.tab === name);
+  });
+  document.querySelectorAll('.tab-page').forEach((page) => {
+    page.classList.toggle('active', page.dataset.page === name);
+  });
+}
+document.querySelectorAll('.nav-item').forEach((item) => {
+  item.addEventListener('click', () => showTab(item.dataset.tab));
+});
+
+// --- Password show/hide eye ---
+document.querySelectorAll('input[type="password"]').forEach((input) => {
+  const wrap = document.createElement('span');
+  wrap.className = 'pass-wrap';
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  const eye = document.createElement('button');
+  eye.type = 'button';
+  eye.className = 'eye-btn';
+  eye.textContent = 'Show';
+  eye.setAttribute('aria-label', 'Password dekhao ba lukao');
+  eye.addEventListener('click', () => {
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    eye.textContent = showing ? 'Show' : 'Hide';
+    input.focus();
+  });
+  wrap.appendChild(eye);
+});
