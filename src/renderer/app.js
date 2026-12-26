@@ -219,6 +219,24 @@ async function refreshCards() {
     for (const a of accounts) {
       const card = document.createElement('div');
       card.className = 'card';
+      card.draggable = activeSection === 'All' && !query;
+      card.dataset.id = a.id;
+      card.addEventListener('dragstart', (event) => {
+        event.dataTransfer.setData('text/plain', a.id);
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', () => card.classList.remove('dragging'));
+      card.addEventListener('dragover', (event) => event.preventDefault());
+      card.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        const draggedId = event.dataTransfer.getData('text/plain');
+        if (!draggedId || draggedId === a.id) return;
+        const ids = all.map((x) => x.id);
+        ids.splice(ids.indexOf(draggedId), 1);
+        ids.splice(ids.indexOf(a.id), 0, draggedId);
+        render(await window.nguard.reorderAccounts(ids));
+        refreshCards();
+      });
       const head = document.createElement('div');
       head.className = 'head';
       const avatar = document.createElement('div');

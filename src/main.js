@@ -376,6 +376,18 @@ ipcMain.handle('accounts:clearIcon', (_event, id) => {
   return status();
 });
 
+
+ipcMain.handle('accounts:reorder', (_event, ids) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const byId = new Map(vaultData.accounts.map((a) => [a.id, a]));
+  const ordered = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean);
+  const rest = vaultData.accounts.filter((a) => !ordered.includes(a));
+  vaultData.accounts = [...ordered, ...rest];
+  vaultData.settings = { ...vaultData.settings, sortAccounts: 'added' };
+  saveAccounts();
+  return status();
+});
+
 let clipboardTimer = null;
 ipcMain.handle('accounts:copy', (_event, id) => {
   if (!vaultData) throw new Error('Vault is locked.');

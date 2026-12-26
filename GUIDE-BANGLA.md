@@ -273,3 +273,8 @@ WordPress, Steam, Twitch, Reddit, TikTok, Spotify, Netflix,
 Adobe, DigitalOcean, Heroku, Supabase, Firebase, MongoDB
 shoho). Icon offline bundled, internet lage na. Nijer
 custom icon dile setai age dekhabe.
+
+## Phase 3 Step 4 — Drag reorder
+
+All section-e (search chara) card drag kore onno card-er
+upore charlei order bodle save hobe.
