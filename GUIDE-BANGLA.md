@@ -183,3 +183,17 @@ Install test: exe double click -> Windows SmartScreen warning
 ashte pare (app code-signed na bole) -> More info -> Run anyway ->
 install folder G drive beche nao -> shortcut theke khule dekho
 account/code thik ache kina -> screenshot.
+
+## Phase 2 Step 2 — Tray + start with Windows
+
+- Close (X) korle app tray-te (clock-er pashe icon) theke jay,
+  tray icon click korle abar khule, right click-e Open / Lock now /
+  Quit. Settings theke bondho kora jay.
+- "Windows shuru hole app chalu hobe" on korle PC on hole app
+  tray-te chalu hoye thakbe, window khulbe na.
+- App ekbare ekta-i cholbe, shortcut abar click korle ager
+  window-i samne ashbe.
+
+Test: pack replace -> `npm start` -> X diye bondho kore tray icon
+dekho -> click kore khulo -> right click Quit. Installed version-e
+pete hole `npm run dist` diye abar install korte hobe.

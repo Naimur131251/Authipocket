@@ -5,7 +5,7 @@
 // Windows account-er key diye wrap kora (safeStorage/DPAPI), tai vault
 // file onno PC ba onno Windows user khulte parbe na.
 // Optional: Settings theke master password lock chalu kora jay.
-const { app, BrowserWindow, ipcMain, safeStorage, clipboard, dialog, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, clipboard, dialog, powerMonitor, Tray, Menu, nativeImage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -28,6 +28,9 @@ let protectionMode = 'device';
 let currentProtection = null;
 let failedAttempts = 0;
 let lastActivity = Date.now();
+let tray = null;
+let isQuitting = false;
+let appSettings = { closeToTray: true, startWithWindows: false };
 
 function vaultPath() {
   return path.join(app.getPath('userData'), 'vault.json');
@@ -44,6 +47,8 @@ function status() {
     theme: vaultData?.settings?.theme || 'dark',
     autoLockMinutes: vaultData?.settings?.autoLockMinutes ?? 5,
     sortAccounts: vaultData?.settings?.sortAccounts || 'added',
+    closeToTray: Boolean(appSettings.closeToTray),
+    startWithWindows: Boolean(appSettings.startWithWindows),
   };
 }
 
@@ -123,6 +128,56 @@ function checkPasswordInput(password) {
   }
 }
 
+
+function appSettingsPath() {
+  return path.join(app.getPath('userData'), 'app-settings.json');
+}
+
+function loadAppSettings() {
+  try {
+    appSettings = { ...appSettings, ...JSON.parse(fs.readFileSync(appSettingsPath(), 'utf8')) };
+  } catch { /* prothombar file nai */ }
+}
+
+function saveAppSettings() {
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(appSettingsPath(), JSON.stringify(appSettings, null, 2));
+}
+
+function applyStartWithWindows() {
+  app.setLoginItemSettings({
+    openAtLogin: Boolean(appSettings.startWithWindows),
+    args: ['--hidden'],
+  });
+}
+
+function showWindow() {
+  if (!mainWindow) { createWindow(); return; }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  const iconPath = path.join(__dirname, '..', 'assets', 'logo.png');
+  const icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+  tray = new Tray(icon);
+  tray.setToolTip('NGuard Authenticator');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open NGuard Authenticator', click: showWindow },
+    {
+      label: 'Lock now',
+      click: () => { lockNow(); showWindow(); },
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit',
+      click: () => { isQuitting = true; app.quit(); },
+    },
+  ]));
+  tray.on('click', showWindow);
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 430,
@@ -141,6 +196,13 @@ function createWindow() {
     },
   });
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  if (process.argv.includes('--hidden')) mainWindow.hide();
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && appSettings.closeToTray) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
+  });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
@@ -392,6 +454,17 @@ ipcMain.handle('vault:changePassword', (_event, currentPassword, newPassword) =>
   return status();
 });
 
+
+ipcMain.handle('settings:app', (_event, patch) => {
+  if (typeof patch?.closeToTray === 'boolean') appSettings.closeToTray = patch.closeToTray;
+  if (typeof patch?.startWithWindows === 'boolean') {
+    appSettings.startWithWindows = patch.startWithWindows;
+    applyStartWithWindows();
+  }
+  saveAppSettings();
+  return status();
+});
+
 function lockNow() {
   if (protectionMode !== 'password' || !vaultData) return;
   vaultData = null;
@@ -399,7 +472,16 @@ function lockNow() {
   mainWindow?.webContents.send('vault:locked');
 }
 
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', showWindow);
+}
+
 app.whenReady().then(() => {
+  loadAppSettings();
+  applyStartWithWindows();
   powerMonitor.on('lock-screen', lockNow);
   powerMonitor.on('suspend', lockNow);
   setInterval(() => {
@@ -408,7 +490,10 @@ app.whenReady().then(() => {
   }, 15000);
   openVaultOnStart();
   createWindow();
+  createTray();
 });
+
+app.on('before-quit', () => { isQuitting = true; });
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

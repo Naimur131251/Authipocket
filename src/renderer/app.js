@@ -65,6 +65,10 @@ function render(status) {
   if (als && status.autoLockMinutes !== undefined) als.value = String(status.autoLockMinutes);
   const ss = document.getElementById('sortSelect');
   if (ss && status.sortAccounts) ss.value = status.sortAccounts;
+  const ctt = document.getElementById('closeToTray');
+  if (ctt) ctt.checked = Boolean(status.closeToTray);
+  const sww = document.getElementById('startWithWindows');
+  if (sww) sww.checked = Boolean(status.startWithWindows);
 }
 
 async function refresh() {
@@ -429,3 +433,15 @@ for (const eventName of ['mousedown', 'keydown']) {
 }
 
 window.nguard.onLocked(() => refresh());
+
+// --- Phase 2 Step 2: tray + start with Windows ---
+const closeToTrayBox = document.getElementById('closeToTray');
+const startWithWindowsBox = document.getElementById('startWithWindows');
+closeToTrayBox.addEventListener('change', async () => {
+  render(await window.nguard.updateAppSettings({ closeToTray: closeToTrayBox.checked }));
+  showToast(closeToTrayBox.checked ? 'Close korle tray-te thakbe' : 'Close korle app bondho hobe');
+});
+startWithWindowsBox.addEventListener('change', async () => {
+  render(await window.nguard.updateAppSettings({ startWithWindows: startWithWindowsBox.checked }));
+  showToast(startWithWindowsBox.checked ? 'Windows shuru hole app chalu hobe' : 'Auto start bondho');
+});

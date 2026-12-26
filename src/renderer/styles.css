@@ -134,3 +134,5 @@ body.light input[type="password"], body.light input[type="text"], body.light sel
 body.light .settings, body.light .card { background: #ffffff; border-color: #e2e8f0; }
 body.light .card .account { color: #64748b; }
 body.light button.secondary { background: #e2e8f0; color: #0f172a; }
+label.check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+label.check input { width: 18px; height: 18px; accent-color: #2dd4bf; }
