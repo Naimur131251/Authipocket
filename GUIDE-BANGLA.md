@@ -221,3 +221,12 @@ master password lagbe. App lock bondho korle PIN-o muche jay.
 Test: pack replace -> `npm start` -> App lock chalu -> master
 password + PIN diye Set quick unlock PIN -> Lock now -> PIN diye
 unlock -> bhul PIN diyeo ekbar dekho.
+
+## Phase 2 Step 5 — Release v1.0.0 (shesh)
+
+1. Final pack replace -> `npm test` (14/14) -> `npm run dist`
+2. Notun exe ager folder-ei install kore tray/import/PIN dekho
+3. `git status` dekhe nishchit hou `NGuard Authenticator/`,
+   `dist/`, `node_modules/` uthche na, tarpor commit + push
+4. GitHub repo -> Releases -> Draft a new release -> tag `v1.0.0`
+   -> release notes paste -> `dist`-er exe attach -> Publish

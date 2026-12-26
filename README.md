@@ -3,7 +3,7 @@
 Offline PC authenticator for Windows. Opens directly like Google
 Authenticator, with an optional master-password app lock.
 
-## Features (Phase 1)
+## Features
 
 - TOTP codes (RFC 6238), next-code preview, countdown, click-to-copy
   with clipboard auto-clear
@@ -16,6 +16,9 @@ Authenticator, with an optional master-password app lock.
   lock on Windows lock/sleep
 - Dark/light theme, keyboard shortcuts (Ctrl+K/N/L)
 - No account, no server, no trackers — fully offline
+- Windows installer (.exe), system tray, start with Windows
+- Import from 2FAS, Aegis, Bitwarden, Ente and LastPass exports
+- Quick unlock PIN when app lock is on (5 wrong PINs disables it)
 
 ## Run
 
@@ -38,5 +41,6 @@ Never commit `vault.json` or `*.nguardbackup` files.
 
 Bangla build guide: see `GUIDE-BANGLA.md`.
 
-Phase 2 ideas: `.exe` installer, Windows Hello unlock, system tray,
-imports from 2FAS/Aegis/Bitwarden/Ente/LastPass.
+Download the Windows installer from GitHub Releases.
+Windows SmartScreen may warn because the app is not code-signed yet:
+choose More info, then Run anyway.
