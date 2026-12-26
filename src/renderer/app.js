@@ -445,3 +445,17 @@ startWithWindowsBox.addEventListener('change', async () => {
   render(await window.nguard.updateAppSettings({ startWithWindows: startWithWindowsBox.checked }));
   showToast(startWithWindowsBox.checked ? 'Windows shuru hole app chalu hobe' : 'Auto start bondho');
 });
+
+// --- Phase 2 Step 3: onno app theke import ---
+document.getElementById('importOtherBtn').addEventListener('click', async () => {
+  backupError.textContent = '';
+  backupOk.textContent = '';
+  try {
+    const result = await window.nguard.importOtherApp();
+    if (result.canceled) return;
+    backupOk.textContent = `${result.added} account jog holo, ${result.skipped} duplicate bad. Ebar export file-ta delete kore dao.`;
+    refresh();
+  } catch (err) {
+    backupError.textContent = cleanError(err);
+  }
+});

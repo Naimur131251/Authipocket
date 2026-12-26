@@ -197,3 +197,14 @@ account/code thik ache kina -> screenshot.
 Test: pack replace -> `npm start` -> X diye bondho kore tray icon
 dekho -> click kore khulo -> right click Quit. Installed version-e
 pete hole `npm run dist` diye abar install korte hobe.
+
+## Phase 2 Step 3 — Onno app theke import
+
+Backup panel-e "Import from other app" button: 2FAS, Aegis
+(unencrypted), Bitwarden, Ente (otpauth line), LastPass
+Authenticator export file (.json/.txt) theke account ashe,
+duplicate bad jay. Encrypted export khola jay na, plain export
+nite hobe. Import sheshe export file delete — otay secret thake.
+
+Test: pack replace -> `npm test` (14/14) -> `npm start` ->
+sample-2fas-export.json import -> SampleApp card ashbe -> delete.

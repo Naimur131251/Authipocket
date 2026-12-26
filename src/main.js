@@ -17,6 +17,7 @@ const { totp, validateAccountInput } = require('./core/totp');
 const { parseOtpauthLink } = require('./core/otpauth');
 const { parseMigrationLink } = require('./core/migration');
 const { decodeQrImage } = require('./core/qr-image');
+const { parseImportFile } = require('./core/importers');
 const crypto = require('node:crypto');
 
 app.setName('NGuard Authenticator');
@@ -372,6 +373,20 @@ ipcMain.handle('import:qrImage', async () => {
     throw new Error('This QR is not an authenticator QR.');
   }
   return { ...result, status: status() };
+});
+
+
+ipcMain.handle('import:otherApp', async () => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '2FAS / Aegis / Bitwarden / Ente / LastPass export file beche nao',
+    properties: ['openFile'],
+    filters: [{ name: 'Export file', extensions: ['json', 'txt'] }],
+  });
+  if (result.canceled || result.filePaths.length === 0) return { canceled: true };
+  const text = fs.readFileSync(result.filePaths[0], 'utf8');
+  const { format, accounts } = parseImportFile(text);
+  return { canceled: false, format, ...mergeAccounts(accounts) };
 });
 
 ipcMain.handle('backup:export', async (_event, password) => {
