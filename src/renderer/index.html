@@ -25,7 +25,23 @@
     <section id="homeView" class="panel" hidden>
       <p class="ok">✅ Vault open</p>
       <p id="accountInfo" class="sub"></p>
-      <p class="note">Step 2 pass hole porer step-e code engine ashbe — account add kore 6-digit code dekha jabe.</p>
+      <div id="cards" class="cards"></div>
+      <p id="emptyInfo" class="note">Ekhono account nei. Niche test account add kore code dekho.</p>
+
+      <div class="settings">
+        <h2>Add account</h2>
+        <label>Issuer / service
+          <input id="addIssuer" type="text" placeholder="Test" />
+        </label>
+        <label>Account
+          <input id="addAccount" type="text" placeholder="coder" />
+        </label>
+        <label>Secret key
+          <input id="addSecret" type="text" placeholder="JBSWY3DPEHPK3PXP" autocomplete="off" />
+        </label>
+        <button id="addBtn" type="button">Add account</button>
+        <p id="addError" class="error" aria-live="polite"></p>
+      </div>
 
       <div class="settings">
         <h2>App lock</h2>

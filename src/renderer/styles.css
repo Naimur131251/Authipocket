@@ -76,3 +76,32 @@ button.secondary { background: #1e293b; color: #f8fafc; }
 .settings h2 { margin: 0; font-size: 17px; }
 .settings .sub { text-align: left; }
 .ok-small { min-height: 18px; margin: 0; color: #2dd4bf; text-align: center; font-size: 14px; }
+.cards { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.card {
+  padding: 14px 16px;
+  border: 1px solid #1e293b;
+  border-radius: 16px;
+  background: #111c30;
+  text-align: left;
+}
+.card .issuer { font-weight: 700; }
+.card .account { color: #94a3b8; font-size: 13px; margin-top: 2px; word-break: break-all; }
+.card .code {
+  margin-top: 8px;
+  font-family: Consolas, monospace;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #2dd4bf;
+}
+.card .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; color: #64748b; font-size: 13px; }
+.card .bar { height: 4px; border-radius: 2px; background: #1e293b; margin-top: 10px; overflow: hidden; }
+.card .bar-fill { height: 100%; background: #14b8a6; transition: width 1s linear; }
+.card .delete {
+  border: 0; background: none; color: #f87171; cursor: pointer;
+  font-size: 13px; padding: 4px;
+}
+input[type="text"] {
+  border: 1px solid #1e293b; border-radius: 12px; padding: 12px 14px;
+  background: #0b1220; color: #f8fafc; font-size: 15px; outline: none;
+}

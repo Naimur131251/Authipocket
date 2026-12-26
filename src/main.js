@@ -13,6 +13,8 @@ const {
   wrapKeyWithPassword, unwrapKeyWithPassword, decryptLegacyVault,
   emptyVaultData, writeVaultFile, readVaultObject,
 } = require('./core/vault');
+const { totp, validateAccountInput } = require('./core/totp');
+const crypto = require('node:crypto');
 
 app.setName('NGuard Authenticator');
 
@@ -20,6 +22,7 @@ let mainWindow = null;
 let vaultData = null; // unlock thakle memory-te
 let vaultKey = null;
 let protectionMode = 'device';
+let currentProtection = null;
 let failedAttempts = 0;
 
 function vaultPath() {
@@ -48,6 +51,11 @@ function deviceProtection(key) {
 function saveVault(protection) {
   writeVaultFile(vaultPath(), encryptVault(vaultData, vaultKey, protection));
   protectionMode = protection.mode;
+  currentProtection = protection;
+}
+
+function saveAccounts() {
+  saveVault(currentProtection);
 }
 
 // App shurute: vault na thakle baniye nao, device mode hole direct khulo,
@@ -62,6 +70,7 @@ function openVaultOnStart() {
   const vault = readVaultObject(vaultPath());
   if (vault.version === 1) { protectionMode = 'password'; return; } // purono format
   protectionMode = vault.protection.mode;
+  currentProtection = vault.protection;
   if (protectionMode === 'device') {
     const keyB64 = safeStorage.decryptString(Buffer.from(vault.protection.wrappedKey, 'base64'));
     vaultKey = Buffer.from(keyB64, 'base64');
@@ -110,6 +119,7 @@ ipcMain.handle('vault:unlock', async (_event, password) => {
       vaultKey = unwrapKeyWithPassword(vault.protection, password);
       vaultData = decryptVault(vault, vaultKey);
       protectionMode = 'password';
+      currentProtection = vault.protection;
     }
     failedAttempts = 0;
     return status();
@@ -145,6 +155,43 @@ ipcMain.handle('vault:disablePassword', (_event, password) => {
   const vault = readVaultObject(vaultPath());
   unwrapKeyWithPassword(vault.protection, password); // bhul hole error
   saveVault(deviceProtection(vaultKey));
+  return status();
+});
+
+
+// Account list: screen shudhu code pay, secret kokhono jay na
+ipcMain.handle('accounts:list', () => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  return vaultData.accounts.map((a) => {
+    const result = totp(a.secret, {
+      period: a.period, digits: a.digits, algorithm: a.algorithm,
+    });
+    return {
+      id: a.id, issuer: a.issuer, account: a.account,
+      code: result.code, nextCode: result.nextCode,
+      secondsRemaining: result.secondsRemaining, period: a.period,
+    };
+  });
+});
+
+ipcMain.handle('accounts:add', (_event, input) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const clean = validateAccountInput(input);
+  const duplicate = vaultData.accounts.some(
+    (a) => a.issuer === clean.issuer && a.account === clean.account && a.secret === clean.secret,
+  );
+  if (duplicate) throw new Error('This account is already added.');
+  vaultData.accounts.push({
+    id: crypto.randomUUID(), ...clean, createdAt: new Date().toISOString(),
+  });
+  saveAccounts();
+  return status();
+});
+
+ipcMain.handle('accounts:delete', (_event, id) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  vaultData.accounts = vaultData.accounts.filter((a) => a.id !== id);
+  saveAccounts();
   return status();
 });
 
