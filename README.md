@@ -1,132 +1,178 @@
 <div align="center">
+  <img src="assets/logo.png" width="110" alt="Authipocket Logo" />
 
-<img src="assets/logo.png" width="120" alt="Authipocket logo" />
+  # 🔐 Authipocket
 
-# Authipocket
+  **Your authenticator codes, right on your Windows PC.**
 
-**Your authenticator codes, right on your Windows PC.**
+  [![Version](https://img.shields.io/github/v/release/Naimur131251/Authipocket)](https://github.com/Naimur131251/Authipocket/releases/latest)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+  [![Platform](https://img.shields.io/badge/platform-Windows-0078D6)](#download--installation)
+  [![Offline](https://img.shields.io/badge/offline-100%25-green)](#security--privacy)
+  [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F67%20clean-brightgreen)](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0)
 
-Free · Offline · Open source · No account needed
+  <br />
 
-[Download for Windows](https://github.com/Naimur131251/Authipocket/releases/latest) · [Website](https://authipocket.pages.dev)
+  [**⬇ Download for Windows**](https://github.com/Naimur131251/Authipocket/releases/latest) • [**🌐 Official Website**](https://authipocket.pages.dev) • [**✅ Verify Safety**](#-is-it-safe-check-it-yourself) • [**📖 Quick Start**](#-quick-start-guide)
 
+  <br />
+
+  <img src="assets/screenshot.png" alt="Authipocket App Screenshot" width="90%" />
 </div>
 
-![Authipocket app](assets/screenshot.png)
+---
 
-## What is Authipocket?
+## ✨ What is Authipocket?
 
-When you turn on two-factor authentication (2FA) on a website, it asks
-for a 6-digit code that changes every 30 seconds. Normally those codes
-live in an app on your phone, like Google Authenticator.
+When you enable two-factor authentication (2FA) on a website, it asks for a 6-digit code that refreshes every 30 seconds. Normally, those codes stay on your phone in apps like Google Authenticator.
 
-**Authipocket does the same job on your Windows PC** — so when you log
-in on your computer, your codes are already there. No need to pick up
-your phone every time.
+**Authipocket brings that exact experience directly to your Windows desktop** — so you don't have to reach for your phone every time you log in.
 
-It works completely offline. Your codes never leave your computer:
-no account, no cloud, no trackers, no ads.
+* **100% Offline:** Works without an internet connection.
+* **Zero Tracking:** No sign-ups, no cloud sync, no telemetry, and no ads.
+* **Local-First Security:** Your secret keys never leave your computer.
 
-## Download & install
+---
 
-1. Go to the [Releases page](https://github.com/Naimur131251/Authipocket/releases/latest).
-2. Download **`Authipocket-Setup-1.2.0.exe`** and run it.
-   - Prefer no installation? Download the **Portable** exe instead and
-     just double-click it.
-3. Windows may show a blue SmartScreen warning because the app is not
-   code-signed yet. Click **More info → Run anyway**.
-4. Done — Authipocket opens directly, no sign-up.
+## 📥 Download & Installation
 
-## How to use
+1. Visit the [**GitHub Releases**](https://github.com/Naimur131251/Authipocket/releases/latest) page and choose your preferred version:
 
-### Add your first account
+| Package | File Name | Best For |
+| :--- | :--- | :--- |
+| **Standard Installer** | `Authipocket-Setup-1.2.0.exe` | Everyday use (adds Start Menu shortcuts & auto-updates) |
+| **Portable Version** | `Authipocket-Portable-1.2.0.exe` | Running from a USB drive or without installation |
 
-Pick whichever way is easiest:
+> ℹ️ **Note:** You only need **one** of these two files. The other files on the release page (`latest.yml`, `.blockmap`, source code) are for auto-updates and developers — you don't need to download them.
 
-- **From Google Authenticator (phone):** In Google Authenticator tap
-  **⋮ → Transfer accounts → Export accounts**, take a screenshot of the
-  QR code, send the image to your PC, then in Authipocket go to
-  **Import & backup → Import Google QR image** and select it. All your
-  accounts come over at once, showing the same codes as your phone.
-  ⚠️ Delete the QR image from your phone and PC afterwards — it
-  contains your secrets.
-- **By secret key:** When a website shows you a setup key (a long code
-  like `JBSW Y3DP EHPK 3PXP`), go to **Add account** and paste it with
-  the service name.
-- **By link:** Paste an `otpauth://` link in **Add account**.
-- **From another app:** 2FAS, Aegis, Bitwarden, Ente and LastPass
-  exports can be imported in **Import & backup**.
+2. Run the downloaded file.
+3. **Windows SmartScreen Notice:** Because the app is not code-signed yet, Windows may show a blue warning popup that says *"Windows protected your PC"*. This does **not** mean the file has a virus — Windows shows it for any new app it doesn't recognize yet. Click **More info** → **Run anyway** to continue.
+4. In the installer, keep **Only for me** selected and click **Next** → **Install**.
+5. Launch **Authipocket** — no account setup required! It opens directly, just like Google Authenticator on your phone.
 
-> 💡 Keep your phone authenticator as a backup. When you add a *new*
-> account in the future, add it to both your phone and Authipocket.
+### ✅ Is it safe? Check it yourself
 
-### Everyday use
+Don't take our word for it — verify before you install:
 
-- **Click a code** to copy it. The clipboard clears itself after
-  30 seconds.
-- The small number is the **next code**, and the ring shows how many
-  seconds are left.
-- **Search** with the top bar or `Ctrl+K`. Add with `Ctrl+N`.
-- **★ Star** your most-used accounts, or organize them into groups.
-  Recent, Favorites and per-service sections appear automatically.
-- **Hide codes** button keeps codes hidden until you need them.
-- Closing the window keeps Authipocket in the **system tray** — click
-  the tray icon to bring it back. You can also start it with Windows
-  (Settings).
+* **VirusTotal scan (0/67 clean):** The installer was scanned by 67 antivirus engines — including Microsoft, Kaspersky, Avast, and BitDefender — and **none of them flagged it**: [View the full VirusTotal report](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0)
 
-## Is it safe?
+* **Scan it again yourself:** Go to [virustotal.com](https://www.virustotal.com), upload the downloaded `.exe`, and see the result with your own eyes. Or right-click the file → **Scan with Microsoft Defender**.
+* **Check the file hash:** Every release file shows its SHA-256 hash on the release page. Compare it with your downloaded file in PowerShell:
+  ```powershell
+  Get-FileHash .\Authipocket-Setup-1.2.0.exe
+  ```
+* **Read the source code:** Authipocket is 100% open source. Everything the app does is in this repository — there is no hidden server, no analytics, and no tracking code.
 
-- Your secrets are stored in an **encrypted vault** on your PC, locked
-  to your Windows user account. The file is useless on another computer.
-- Want extra protection? Turn on the **App lock** in Settings — a
-  master password (with optional quick-unlock PIN, auto-lock, and lock
-  when Windows locks or sleeps). If you forget that password, the vault
-  cannot be recovered, so keep a backup.
-- **Backup:** Export a password-encrypted `.authipocketbackup` file in
-  **Import & backup** and keep it somewhere safe. It restores your
-  accounts on any PC.
-- Authipocket never connects to the internet for your codes. The only
-  network use is checking GitHub for app updates.
+> 🔄 **Upgrading from NGuard Authenticator?**
+> Authipocket was previously named **NGuard Authenticator**. Your existing accounts, settings, and quick-unlock PIN migrate automatically on first launch, and `.nguardbackup` files remain fully supported.
 
-## FAQ
+---
 
-**Does it work without internet?**
-Yes, 100% offline. Codes are generated on your PC.
+## 🚀 Quick Start Guide
 
-**Will the codes match my phone?**
-Yes — same account, same code, on both devices.
+### 1️⃣ Add Your Accounts
+Choose whichever import method works best for you:
 
-**I lost my PC / reinstalled Windows. What now?**
-Restore from your `.authipocketbackup` file, or re-import from your
-phone authenticator. This is why keeping the phone app and a backup
-matters.
+* **📱 From Google Authenticator:**
+  1. Open Google Authenticator on your phone and tap **⋮ → Transfer accounts → Export accounts**.
+  2. Screenshot the QR code and transfer the image to your PC.
+  3. In Authipocket, go to **Import & backup → Import Google QR image** and select the file.
+  > ⚠️ **Important:** Delete the QR image from both your phone and PC immediately after importing, as it contains unencrypted secret keys.
+* **🔑 By Secret Key:** Copy the setup key shown on a website (e.g., `JBSW Y3DP EHPK 3PXP`), click **Add account**, and paste it with the service name.
+* **🔗 By Link:** Paste a standard `otpauth://` URI directly into **Add account**.
+* **📦 From Other Authenticators:** Easily import exports from **2FAS**, **Aegis**, **Bitwarden**, **Ente**, and **LastPass** via **Import & backup**.
 
-**Why does Windows warn me when installing?**
-The app is not code-signed yet, so SmartScreen is cautious. Click
-**More info → Run anyway**. The full source code is here for anyone
-to check.
+> 💡 **Pro Tip:** Keep your phone authenticator installed as a secondary backup, and add future 2FA accounts to both devices.
 
-**Is it really free?**
-Yes — free and open source under the MIT license.
+---
 
-## For developers
+### 2️⃣ Everyday Features & Shortcuts
+
+* **One-Click Copy:** Click any account card to copy its 6-digit code. Your clipboard automatically clears after **30 seconds**.
+* **Next-Code Preview:** View the upcoming code alongside a live 30-second countdown ring.
+* **Smart Organization:** Filter accounts by **Favorites (★)**, **Recent**, custom groups, or auto-detected service categories with real brand icons.
+* **Privacy Mode:** Toggle **Hide codes** to mask digits until you need them.
+* **System Tray Integration:** Closing the window minimizes Authipocket to the system tray for instant access (optional *Start with Windows* available in Settings).
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl` + `K` | Quick search accounts |
+| `Ctrl` + `N` | Add a new account |
+| `Ctrl` + `L` | Lock the vault immediately |
+
+---
+
+## 🛡️ Security & Privacy
+
+* **Hardware-Bound Vault:** Your secrets are encrypted locally and tied to your Windows user profile via Windows DPAPI + AES-256-GCM. Copying the vault file to another PC will not unlock it.
+* **App Lock Protection:** Enable a **Master Password** in Settings, complete with an optional **Quick-Unlock PIN**, inactivity auto-lock, and automatic lock when Windows sleeps or locks.
+  *(Note: Because encryption is strictly local, a forgotten Master Password cannot be reset — always keep a backup!)*
+* **Encrypted Backups:** Export password-protected `.authipocketbackup` files (or set up automatic local folder backups) to safely restore your accounts on a new PC.
+* **Minimal Network Activity:** Authipocket never sends data over the internet. Network access is only used if you allow it to check GitHub Releases for app updates.
+
+---
+
+## ❓ Frequently Asked Questions
+
+<details>
+<summary><b>Does Authipocket work without an internet connection?</b></summary>
+<br />
+Yes, 100%. TOTP codes are calculated mathematically using your computer's local clock and your stored secret keys.
+</details>
+
+<details>
+<summary><b>Will the generated codes match my phone?</b></summary>
+<br />
+Yes. As long as both your phone and PC have accurate system clocks, they will generate the exact same 6-digit codes simultaneously.
+</details>
+
+<details>
+<summary><b>What happens if I lose my PC or reinstall Windows?</b></summary>
+<br />
+You can restore all your accounts in seconds using your password-encrypted <code>.authipocketbackup</code> file, or re-import them from your phone's authenticator app.
+</details>
+
+<details>
+<summary><b>Why does Windows SmartScreen show a warning?</b></summary>
+<br />
+Code-signing certificates are expensive for free, open-source indie projects. Because the executable isn't signed yet, Windows shows a standard precaution for apps it doesn't recognize — it does not mean the file is harmful. Click <b>More info → Run anyway</b> to install. Still unsure? The installer scored <b>0/67 clean on VirusTotal</b> (<a href="https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0">see the report</a>), and you can re-scan the file yourself or read the full source code in this repository.
+</details>
+
+<details>
+<summary><b>Is it really completely free?</b></summary>
+<br />
+Yes! Authipocket is free and open-source software licensed under the MIT License — no subscriptions, no locked features, and no ads.
+</details>
+
+---
+
+## 💻 Building from Source (For Developers)
+
+Authipocket is built with **Electron**. Vault secrets remain isolated in the Electron main process, while the renderer UI only receives generated 6-digit codes.
 
 ```bash
+# 1. Install dependencies
 npm install
+
+# 2. Run test suite
 npm test
-npm start        # run the app
-npm run dist     # build Windows installer + portable exe
+
+# 3. Start the app in development mode
+npm start
+
+# 4. Build Windows Installer & Portable executable
+npm run dist
 ```
 
-Built with Electron. Vault data lives in
-`%APPDATA%\Authipocket\vault.json` — never commit `vault.json` or
-`*.authipocketbackup` files. Secrets stay in the Electron main
-process; the UI only receives generated codes.
+> 📁 **Local Storage Path:** Vault data is stored in `%APPDATA%\NGuard Authenticator\vault.json` (the folder keeps the old name so existing vaults still open). Never commit `vault.json` or `*.authipocketbackup` files to version control.
 
-> Authipocket was previously named NGuard Authenticator. Old
-> `.nguardbackup` files still import, and existing accounts migrate
-> automatically on first launch.
+---
 
-## License
+## 📄 License
 
-[MIT](LICENSE) © MD Naimur Rahman
+Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
+
+<div align="center">
+  <br />
+  Made with ❤️ by <a href="https://github.com/Naimur131251"><b>MD Naimur Rahman</b></a>
+</div>
