@@ -1,4 +1,4 @@
-// NGuard Authenticator — main process (app-er bhetorer "server").
+// Authipocket — main process (app-er bhetorer "server").
 // Vault file ar secret shudhu ekhanei thake.
 //
 // Default: app direct khule (Google Authenticator-er moto). Vault key
@@ -22,6 +22,10 @@ const { decodeQrImage } = require('./core/qr-image');
 const { parseImportFile } = require('./core/importers');
 const crypto = require('node:crypto');
 
+// Internal name + data folder puronotai thakbe: Windows safeStorage
+// (DPAPI) key app name ar userData folder-er "Local State" file-er sathe
+// bandha, jekono ekta bodlale purono vault khulbe na. Display name sob
+// jaygay Authipocket (window/tray/productName/shortcut).
 app.setName('NGuard Authenticator');
 
 let mainWindow = null;
@@ -34,6 +38,26 @@ let lastActivity = Date.now();
 let tray = null;
 let isQuitting = false;
 let appSettings = { closeToTray: true, startWithWindows: false };
+
+// Rename migration: purono "NGuard Authenticator" folder theke data copy.
+// Copy, delete na — purono folder backup hishebe theke jay.
+function migrateOldUserData() {
+  try {
+    const newDir = app.getPath('userData');
+    const oldDir = path.join(app.getPath('appData'), 'NGuard Authenticator');
+    if (path.resolve(newDir) === path.resolve(oldDir)) return;
+    if (fs.existsSync(path.join(newDir, 'vault.json'))) return;
+    if (!fs.existsSync(path.join(oldDir, 'vault.json'))) return;
+    fs.mkdirSync(newDir, { recursive: true });
+    for (const file of ['vault.json', 'app-settings.json', 'quick-unlock.json']) {
+      const from = path.join(oldDir, file);
+      const to = path.join(newDir, file);
+      if (fs.existsSync(from) && !fs.existsSync(to)) fs.copyFileSync(from, to);
+    }
+  } catch {
+    // migration fail hole notun vault banabe; purono folder thakbei
+  }
+}
 
 function vaultPath() {
   return path.join(app.getPath('userData'), 'vault.json');
@@ -78,7 +102,7 @@ function saveAccounts() {
   if (folder) {
     try {
       fs.mkdirSync(folder, { recursive: true });
-      fs.copyFileSync(vaultPath(), path.join(folder, 'nguard-vault-auto-backup.json'));
+      fs.copyFileSync(vaultPath(), path.join(folder, 'authipocket-vault-auto-backup.json'));
     } catch {
       // auto backup fail hole app-er kaj atkabe na
     }
@@ -166,9 +190,9 @@ function createTray() {
   const iconPath = path.join(__dirname, '..', 'assets', 'logo.png');
   const icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
-  tray.setToolTip('NGuard Authenticator');
+  tray.setToolTip('Authipocket');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open NGuard Authenticator', click: showWindow },
+    { label: 'Open Authipocket', click: showWindow },
     {
       label: 'Lock now',
       click: () => { lockNow(); showWindow(); },
@@ -188,7 +212,7 @@ function createWindow() {
     height: 720,
     minWidth: 860,
     minHeight: 560,
-    title: 'NGuard Authenticator',
+    title: 'Authipocket',
     icon: path.join(__dirname, '..', 'assets', 'icon.ico'),
     backgroundColor: '#0b1220',
     autoHideMenuBar: true,
@@ -472,8 +496,8 @@ ipcMain.handle('backup:export', async (_event, password) => {
   checkPasswordInput(password);
   const picked = await dialog.showSaveDialog(mainWindow, {
     title: 'Save encrypted backup',
-    defaultPath: 'nguard-backup.nguardbackup',
-    filters: [{ name: 'NGuard backup', extensions: ['nguardbackup'] }],
+    defaultPath: 'authipocket-backup.authipocketbackup',
+    filters: [{ name: 'Authipocket backup', extensions: ['authipocketbackup'] }],
   });
   if (picked.canceled || !picked.filePath) return { canceled: true };
   fs.writeFileSync(picked.filePath, JSON.stringify(createBackup(vaultData, password), null, 2));
@@ -484,8 +508,8 @@ ipcMain.handle('backup:import', async (_event, password) => {
   if (!vaultData) throw new Error('Vault is locked.');
   checkPasswordInput(password);
   const picked = await dialog.showOpenDialog(mainWindow, {
-    title: 'Choose NGuard backup',
-    filters: [{ name: 'NGuard backup', extensions: ['nguardbackup'] }],
+    title: 'Choose Authipocket backup',
+    filters: [{ name: 'Authipocket backup', extensions: ['authipocketbackup', 'nguardbackup'] }],
     properties: ['openFile'],
   });
   if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
@@ -619,6 +643,7 @@ if (!gotLock) {
 }
 
 app.whenReady().then(() => {
+  migrateOldUserData();
   setupAutoUpdate();
   loadAppSettings();
   applyStartWithWindows();
@@ -652,7 +677,7 @@ function setupAutoUpdate() {
     const result = await dialog.showMessageBox(mainWindow, {
       type: 'info',
       title: 'Update available',
-      message: `NGuard Authenticator ${info.version} available.`,
+      message: `Authipocket ${info.version} available.`,
       detail: 'Download kore install korbe?',
       buttons: ['Download', 'Later'],
       defaultId: 0,

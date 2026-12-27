@@ -8,6 +8,7 @@ release/
 
 # Secret / backup — kokhono GitHub-e na
 vault.json
+*.authipocketbackup
 *.nguardbackup
 .env
 .env.*

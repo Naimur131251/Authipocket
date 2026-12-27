@@ -80,14 +80,14 @@ function render(status) {
 }
 
 async function refresh() {
-  render(await window.nguard.vaultStatus());
+  render(await window.authipocket.vaultStatus());
 }
 
 unlockBtn.addEventListener('click', async () => {
   unlockError.textContent = '';
   unlockBtn.disabled = true;
   try {
-    render(await window.nguard.unlockVault(unlockPassword.value));
+    render(await window.authipocket.unlockVault(unlockPassword.value));
   } catch (err) {
     unlockError.textContent = cleanError(err);
   } finally {
@@ -109,8 +109,8 @@ toggleLockBtn.addEventListener('click', async () => {
   toggleLockBtn.disabled = true;
   try {
     const status = passwordOn
-      ? await window.nguard.disablePassword(settingsPassword.value)
-      : await window.nguard.enablePassword(settingsPassword.value);
+      ? await window.authipocket.disablePassword(settingsPassword.value)
+      : await window.authipocket.enablePassword(settingsPassword.value);
     render(status);
     settingsOk.textContent = passwordOn ? 'Lock bondho hoyeche.' : 'Lock chalu hoyeche.';
   } catch (err) {
@@ -121,7 +121,7 @@ toggleLockBtn.addEventListener('click', async () => {
 });
 
 lockNowBtn.addEventListener('click', async () => {
-  render(await window.nguard.lockVault());
+  render(await window.authipocket.lockVault());
 });
 
 refresh().catch((err) => {
@@ -192,7 +192,7 @@ function renderSectionChips(all) {
 async function refreshCards() {
   if (homeView.hidden) return;
   try {
-    const all = await window.nguard.listAccounts();
+    const all = await window.authipocket.listAccounts();
     const query = searchInput.value.trim().toLowerCase();
     renderSectionChips(all);
     let sectionAccounts = all;
@@ -234,7 +234,7 @@ async function refreshCards() {
         const ids = all.map((x) => x.id);
         ids.splice(ids.indexOf(draggedId), 1);
         ids.splice(ids.indexOf(a.id), 0, draggedId);
-        render(await window.nguard.reorderAccounts(ids));
+        render(await window.authipocket.reorderAccounts(ids));
         refreshCards();
       });
       const head = document.createElement('div');
@@ -277,7 +277,7 @@ async function refreshCards() {
       star.textContent = a.favorite ? '★' : '☆';
       star.title = 'Favorite';
       star.addEventListener('click', async () => {
-        render(await window.nguard.setAccountMeta(a.id, { favorite: !a.favorite }));
+        render(await window.authipocket.setAccountMeta(a.id, { favorite: !a.favorite }));
         refreshCards();
       });
       head.append(avatar, titles, star);
@@ -286,7 +286,7 @@ async function refreshCards() {
       code.title = 'Click to copy';
       code.textContent = formatCode(a.code);
       code.addEventListener('click', async () => {
-        await window.nguard.copyCode(a.id);
+        await window.authipocket.copyCode(a.id);
         showToast(`Copied ${a.issuer} code`);
       });
       const meta = document.createElement('div');
@@ -322,7 +322,7 @@ async function refreshCards() {
           setTimeout(() => { del.textContent = 'Delete'; }, 3000);
           return;
         }
-        render(await window.nguard.deleteAccount(a.id));
+        render(await window.authipocket.deleteAccount(a.id));
         refreshCards();
       });
       const qrBtn = document.createElement('button');
@@ -330,7 +330,7 @@ async function refreshCards() {
       qrBtn.type = 'button';
       qrBtn.textContent = 'QR';
       qrBtn.addEventListener('click', async () => {
-        const data = await window.nguard.accountQrLink(a.id);
+        const data = await window.authipocket.accountQrLink(a.id);
         document.getElementById('qrTitle').textContent = `${data.issuer} · ${data.account}`;
         const qr = qrcode(0, 'M');
         qr.addData(data.link);
@@ -359,7 +359,7 @@ searchInput.addEventListener('input', refreshCards);
 hideBtn.addEventListener('click', async () => {
   codesHidden = !codesHidden;
   hideBtn.textContent = codesHidden ? 'Show codes' : 'Hide codes';
-  render(await window.nguard.setHideCodes(codesHidden));
+  render(await window.authipocket.setHideCodes(codesHidden));
   refreshCards();
 });
 
@@ -367,7 +367,7 @@ addLinkBtn.addEventListener('click', async () => {
   addError.textContent = '';
   addLinkBtn.disabled = true;
   try {
-    const status = await window.nguard.addAccountLink(addLink.value);
+    const status = await window.authipocket.addAccountLink(addLink.value);
     addLink.value = '';
     render(status);
     refreshCards();
@@ -395,8 +395,8 @@ addBtn.addEventListener('click', async () => {
   addBtn.disabled = true;
   try {
     const status = editingId
-      ? await window.nguard.updateAccount(editingId, addIssuer.value, addAccount.value, document.getElementById('addGroup').value)
-      : await window.nguard.addAccount({
+      ? await window.authipocket.updateAccount(editingId, addIssuer.value, addAccount.value, document.getElementById('addGroup').value)
+      : await window.authipocket.addAccount({
         issuer: addIssuer.value,
         account: addAccount.value,
         group: document.getElementById('addGroup').value,
@@ -438,7 +438,7 @@ importQrBtn.addEventListener('click', async () => {
   backupMessage('', '');
   importQrBtn.disabled = true;
   try {
-    const result = await window.nguard.importQrImage();
+    const result = await window.authipocket.importQrImage();
     if (!result.canceled) {
       render(result.status);
       refreshCards();
@@ -454,7 +454,7 @@ importQrBtn.addEventListener('click', async () => {
 exportBackupBtn.addEventListener('click', async () => {
   backupMessage('', '');
   try {
-    const result = await window.nguard.exportBackup(backupPassword.value);
+    const result = await window.authipocket.exportBackup(backupPassword.value);
     if (!result.canceled) {
       backupPassword.value = '';
       backupMessage('', `Backup saved (${result.accountCount} account). Password-ta mone rekho.`);
@@ -467,7 +467,7 @@ exportBackupBtn.addEventListener('click', async () => {
 importBackupBtn.addEventListener('click', async () => {
   backupMessage('', '');
   try {
-    const result = await window.nguard.importBackup(backupPassword.value);
+    const result = await window.authipocket.importBackup(backupPassword.value);
     if (!result.canceled) {
       backupPassword.value = '';
       render(result.status);
@@ -482,7 +482,7 @@ importBackupBtn.addEventListener('click', async () => {
 backupFolderBtn.addEventListener('click', async () => {
   backupMessage('', '');
   try {
-    const result = await window.nguard.chooseBackupFolder();
+    const result = await window.authipocket.chooseBackupFolder();
     render(result.status);
     if (!result.canceled) backupMessage('', 'Auto backup folder set hoyeche.');
   } catch (err) {
@@ -500,20 +500,20 @@ const changePasswordBtn = document.getElementById('changePasswordBtn');
 
 function applyTheme(theme) {
   document.body.classList.toggle('light', theme === 'light');
-  localStorage.setItem('nguard-theme', theme);
+  localStorage.setItem('authipocket-theme', theme);
 }
-applyTheme(localStorage.getItem('nguard-theme') || 'dark');
+applyTheme(localStorage.getItem('authipocket-theme') || localStorage.getItem('nguard-theme') || 'dark');
 
 themeSelect.addEventListener('change', async () => {
   applyTheme(themeSelect.value);
-  render(await window.nguard.updateSettings({ theme: themeSelect.value }));
+  render(await window.authipocket.updateSettings({ theme: themeSelect.value }));
 });
 autoLockSelect.addEventListener('change', async () => {
-  render(await window.nguard.updateSettings({ autoLockMinutes: Number(autoLockSelect.value) }));
+  render(await window.authipocket.updateSettings({ autoLockMinutes: Number(autoLockSelect.value) }));
   showToast('Auto-lock setting saved');
 });
 sortSelect.addEventListener('change', async () => {
-  render(await window.nguard.updateSettings({ sortAccounts: sortSelect.value }));
+  render(await window.authipocket.updateSettings({ sortAccounts: sortSelect.value }));
   refreshCards();
 });
 
@@ -521,7 +521,7 @@ changePasswordBtn.addEventListener('click', async () => {
   settingsError.textContent = '';
   settingsOk.textContent = '';
   try {
-    render(await window.nguard.changePassword(settingsPassword.value, newPassword.value));
+    render(await window.authipocket.changePassword(settingsPassword.value, newPassword.value));
     newPassword.value = '';
     settingsOk.textContent = 'Master password bodle geche.';
   } catch (err) {
@@ -535,22 +535,22 @@ for (const eventName of ['mousedown', 'keydown']) {
     const now = Date.now();
     if (now - lastPing > 10000) {
       lastPing = now;
-      window.nguard.activity().catch(() => {});
+      window.authipocket.activity().catch(() => {});
     }
   });
 }
 
-window.nguard.onLocked(() => refresh());
+window.authipocket.onLocked(() => refresh());
 
 // --- Phase 2 Step 2: tray + start with Windows ---
 const closeToTrayBox = document.getElementById('closeToTray');
 const startWithWindowsBox = document.getElementById('startWithWindows');
 closeToTrayBox.addEventListener('change', async () => {
-  render(await window.nguard.updateAppSettings({ closeToTray: closeToTrayBox.checked }));
+  render(await window.authipocket.updateAppSettings({ closeToTray: closeToTrayBox.checked }));
   showToast(closeToTrayBox.checked ? 'Close korle tray-te thakbe' : 'Close korle app bondho hobe');
 });
 startWithWindowsBox.addEventListener('change', async () => {
-  render(await window.nguard.updateAppSettings({ startWithWindows: startWithWindowsBox.checked }));
+  render(await window.authipocket.updateAppSettings({ startWithWindows: startWithWindowsBox.checked }));
   showToast(startWithWindowsBox.checked ? 'Windows shuru hole app chalu hobe' : 'Auto start bondho');
 });
 
@@ -559,7 +559,7 @@ document.getElementById('importOtherBtn').addEventListener('click', async () => 
   backupError.textContent = '';
   backupOk.textContent = '';
   try {
-    const result = await window.nguard.importOtherApp();
+    const result = await window.authipocket.importOtherApp();
     if (result.canceled) return;
     backupOk.textContent = `${result.added} account jog holo, ${result.skipped} duplicate bad. Ebar export file-ta delete kore dao.`;
     refresh();
@@ -573,7 +573,7 @@ document.getElementById('setPinBtn').addEventListener('click', async () => {
   settingsError.textContent = '';
   settingsOk.textContent = '';
   try {
-    render(await window.nguard.setPin(settingsPassword.value, document.getElementById('quickPin').value));
+    render(await window.authipocket.setPin(settingsPassword.value, document.getElementById('quickPin').value));
     document.getElementById('quickPin').value = '';
     settingsOk.textContent = 'Quick unlock PIN set hoyeche. Ebar Lock now diye PIN test koro.';
   } catch (err) {
@@ -581,13 +581,13 @@ document.getElementById('setPinBtn').addEventListener('click', async () => {
   }
 });
 document.getElementById('removePinBtn').addEventListener('click', async () => {
-  render(await window.nguard.removePin());
+  render(await window.authipocket.removePin());
   settingsOk.textContent = 'Quick unlock PIN muche geche.';
 });
 document.getElementById('unlockPinBtn').addEventListener('click', async () => {
   unlockError.textContent = '';
   try {
-    render(await window.nguard.unlockPin(document.getElementById('unlockPin').value));
+    render(await window.authipocket.unlockPin(document.getElementById('unlockPin').value));
     document.getElementById('unlockPin').value = '';
     refreshCards();
   } catch (err) {

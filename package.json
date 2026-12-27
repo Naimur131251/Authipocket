@@ -6,14 +6,14 @@
     "pngjs": "^7.0.0",
     "electron-updater": "^6.3.9"
   },
-  "description": "NGuard Authenticator \u2014 offline PC authenticator",
+  "description": "Authipocket \u2014 offline PC authenticator",
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
   "license": "MIT",
   "main": "src/main.js",
-  "name": "nguard-authenticator",
+  "name": "authipocket",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
@@ -21,10 +21,10 @@
     "dist": "electron-builder --win",
     "dist:portable": "electron-builder --win portable"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "build": {
     "appId": "com.naimur.nguardauthenticator",
-    "productName": "NGuard Authenticator",
+    "productName": "Authipocket",
     "asar": true,
     "files": [
       "src/**",
@@ -47,18 +47,18 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "NGuard Authenticator",
-      "artifactName": "NGuard-Authenticator-Setup-${version}.exe"
+      "shortcutName": "Authipocket",
+      "artifactName": "Authipocket-Setup-${version}.exe"
     },
     "publish": [
       {
         "provider": "github",
         "owner": "Naimur131251",
-        "repo": "NGuard-Authenticator"
+        "repo": "Authipocket"
       }
     ],
     "portable": {
-      "artifactName": "NGuard-Authenticator-Portable-${version}.exe"
+      "artifactName": "Authipocket-Portable-${version}.exe"
     }
   }
 }

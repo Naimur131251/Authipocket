@@ -103,12 +103,12 @@ function readVaultObject(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-// Portable encrypted backup (.nguardbackup): backup password diye khule,
+// Portable encrypted backup (.authipocketbackup; purono .nguardbackup-o import hoy): backup password diye khule,
 // jekono PC-te import kora jay. App lock-er password theke alada hote pare.
 function createBackup(data, password) {
   const key = generateVaultKey();
   return {
-    type: 'nguard-backup',
+    type: 'authipocket-backup',
     ...encryptVault(
       { accounts: data.accounts, exportedAt: new Date().toISOString() },
       key,
@@ -118,8 +118,8 @@ function createBackup(data, password) {
 }
 
 function readBackup(backup, password) {
-  if (!backup || backup.type !== 'nguard-backup') {
-    throw new Error('This is not an NGuard backup file.');
+  if (!backup || (backup.type !== 'authipocket-backup' && backup.type !== 'nguard-backup')) {
+    throw new Error('This is not an Authipocket backup file.');
   }
   const key = unwrapKeyWithPassword(backup.protection, password);
   return decryptVault(backup, key);
