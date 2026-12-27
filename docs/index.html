@@ -93,7 +93,17 @@ details[open] summary::after{transform:rotate(45deg)}
 details p{color:var(--muted);line-height:1.65}
 .reveal{opacity:0;transform:translateY(22px);transition:.65s}
 .reveal.show{opacity:1;transform:none}
-footer{text-align:center;color:var(--muted);margin-top:72px;padding-top:28px;border-top:1px solid var(--line);font-size:14px}
+footer{margin-top:80px;padding:40px 0 32px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:22px}
+.foot-row{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.foot-brand{display:flex;flex-direction:column;gap:8px}
+.foot-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.foot-logo img{width:34px;height:34px}
+.foot-tag{color:var(--muted);font-size:14px}
+.foot-links{display:flex;flex-wrap:wrap;gap:10px}
+.foot-links a{color:inherit;text-decoration:none;font-size:13.5px;font-weight:600;padding:9px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.foot-bottom{color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line);padding-top:18px}
+.foot-bottom a{color:var(--acc);text-decoration:none;font-weight:600}
+@media(max-width:700px){footer{padding:32px 0 28px}.foot-row{flex-direction:column;align-items:center;text-align:center}.foot-brand{align-items:center}.foot-links{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:340px;gap:8px}.foot-links a{text-align:center;padding:10px 8px;font-size:13px}}
 footer a{color:var(--acc);text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -182,9 +192,19 @@ footer a{color:var(--acc);text-decoration:none;font-weight:600}
 </section>
 
 <footer>
-Made by <a href="https://github.com/Naimur131251">MD Naimur Rahman</a> ·
-<a href="https://github.com/Naimur131251/Authipocket">Source on GitHub</a> ·
-Open source under the MIT License
+<div class="foot-row">
+<div class="foot-brand">
+<div class="foot-logo"><img src="logo.png" alt="Authipocket logo">Authipocket</div>
+<div class="foot-tag">Your codes. Your PC. Nothing leaves it.</div>
+</div>
+<div class="foot-links">
+<a href="https://github.com/Naimur131251/Authipocket/releases/latest">⬇ Download</a>
+<a href="https://github.com/Naimur131251/Authipocket">GitHub</a>
+<a href="privacy.html">Privacy</a>
+<a href="terms.html">Terms</a>
+</div>
+</div>
+<div class="foot-bottom">Made by <a href="https://github.com/Naimur131251">MD Naimur Rahman</a> · Open source under the MIT License</div>
 </footer>
 </div>
 
