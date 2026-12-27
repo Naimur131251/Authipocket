@@ -5,14 +5,15 @@
 
   **Your authenticator codes, right on your Windows PC.**
 
-  [![Release](https://img.shields.io/github/v/release/Naimur131251/Authipocket)](https://github.com/Naimur131251/Authipocket/releases/latest)
+  [![Version](https://img.shields.io/github/v/release/Naimur131251/Authipocket)](https://github.com/Naimur131251/Authipocket/releases/latest)
   [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078D6)](#download--installation)
   [![Offline](https://img.shields.io/badge/offline-100%25-green)](#security--privacy)
+  [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F67%20clean-brightgreen)](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0)
 
   <br />
 
-  [**⬇ Download for Windows**](https://github.com/Naimur131251/Authipocket/releases/latest) • [**🌐 Official Website**](https://authipocket.pages.dev) • [**📖 Quick Start**](#quick-start-guide) • [**❓ FAQ**](#frequently-asked-questions)
+  [**⬇ Download for Windows**](https://github.com/Naimur131251/Authipocket/releases/latest) • [**🌐 Official Website**](https://authipocket.pages.dev) • [**✅ Verify Safety**](#-is-it-safe-check-it-yourself) • [**📖 Quick Start**](#-quick-start-guide)
 
   <br />
 
@@ -42,9 +43,25 @@ When you enable two-factor authentication (2FA) on a website, it asks for a 6-di
 | **Standard Installer** | `Authipocket-Setup-1.2.0.exe` | Everyday use (adds Start Menu shortcuts & auto-updates) |
 | **Portable Version** | `Authipocket-Portable-1.2.0.exe` | Running from a USB drive or without installation |
 
+> ℹ️ **Note:** You only need **one** of these two files. The other files on the release page (`latest.yml`, `.blockmap`, source code) are for auto-updates and developers — you don't need to download them.
+
 2. Run the downloaded file.
-3. **Windows SmartScreen Notice:** Because the app is not code-signed yet, Windows may show a blue warning popup. Click **More info** → **Run anyway** to continue.
-4. Launch **Authipocket** — no account setup required!
+3. **Windows SmartScreen Notice:** Because the app is not code-signed yet, Windows may show a blue warning popup that says *"Windows protected your PC"*. This does **not** mean the file has a virus — Windows shows it for any new app it doesn't recognize yet. Click **More info** → **Run anyway** to continue.
+4. In the installer, keep **Only for me** selected and click **Next** → **Install**.
+5. Launch **Authipocket** — no account setup required! It opens directly, just like Google Authenticator on your phone.
+
+### ✅ Is it safe? Check it yourself
+
+Don't take our word for it — verify before you install:
+
+* **VirusTotal scan (0/67 clean):** The installer was scanned by 67 antivirus engines — including Microsoft, Kaspersky, Avast, and BitDefender — and **none of them flagged it**: [View the full VirusTotal report](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0)
+
+* **Scan it again yourself:** Go to [virustotal.com](https://www.virustotal.com), upload the downloaded `.exe`, and see the result with your own eyes. Or right-click the file → **Scan with Microsoft Defender**.
+* **Check the file hash:** Every release file shows its SHA-256 hash on the release page. Compare it with your downloaded file in PowerShell:
+  ```powershell
+  Get-FileHash .\Authipocket-Setup-1.2.0.exe
+  ```
+* **Read the source code:** Authipocket is 100% open source. Everything the app does is in this repository — there is no hidden server, no analytics, and no tracking code.
 
 > 🔄 **Upgrading from NGuard Authenticator?**
 > Authipocket was previously named **NGuard Authenticator**. Your existing accounts, settings, and quick-unlock PIN migrate automatically on first launch, and `.nguardbackup` files remain fully supported.
@@ -118,7 +135,7 @@ You can restore all your accounts in seconds using your password-encrypted <code
 <details>
 <summary><b>Why does Windows SmartScreen show a warning?</b></summary>
 <br />
-Code-signing certificates are expensive for free, open-source indie projects. Because the executable isn't signed yet, Windows shows a standard precaution. You can verify the entire codebase right here in this repository.
+Code-signing certificates are expensive for free, open-source indie projects. Because the executable isn't signed yet, Windows shows a standard precaution for apps it doesn't recognize — it does not mean the file is harmful. Click <b>More info → Run anyway</b> to install. Still unsure? The installer scored <b>0/67 clean on VirusTotal</b> (<a href="https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0">see the report</a>), and you can re-scan the file yourself or read the full source code in this repository.
 </details>
 
 <details>
