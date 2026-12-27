@@ -176,3 +176,7 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more informa
   <br />
   Made with ❤️ by <a href="https://github.com/Naimur131251"><b>MD Naimur Rahman</b></a>
 </div>
+
+## Code signing policy
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation.
