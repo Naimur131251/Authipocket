@@ -21,6 +21,10 @@ const { parseMigrationLink } = require('./core/migration');
 const { decodeQrImage } = require('./core/qr-image');
 const { parseImportFile } = require('./core/importers');
 const { createExportLink, parseExportLink, isExportLink } = require('./core/export');
+const {
+  ensureTrash, purgeExpiredTrash, moveToTrash,
+  restoreFromTrash, deleteFromTrash, listTrash,
+} = require('./core/trash');
 const crypto = require('node:crypto');
 
 // Internal name + data folder puronotai thakbe: Windows safeStorage
@@ -70,6 +74,7 @@ function status() {
     locked: vaultData === null,
     protectionMode,
     accountCount: vaultData ? vaultData.accounts.length : 0,
+    trashCount: vaultData && Array.isArray(vaultData.trash) ? vaultData.trash.length : 0,
     hideCodes: Boolean(vaultData?.settings?.hideCodes),
     backupFolder: vaultData?.settings?.backupFolder || '',
     theme: vaultData?.settings?.theme || 'dark',
@@ -111,6 +116,15 @@ function saveAccounts() {
   }
 }
 
+// Vault kholar por: purono vault-e trash array na thakle baniye nao,
+// 30 din par howa trash account permanent delete kore dao.
+// Kichu bodlale true (caller save kore).
+function prepareVaultData() {
+  let changed = ensureTrash(vaultData);
+  if (purgeExpiredTrash(vaultData) > 0) changed = true;
+  return changed;
+}
+
 function mergeAccounts(incoming) {
   let added = 0;
   let skipped = 0;
@@ -148,10 +162,12 @@ function openVaultOnStart() {
     const keyB64 = safeStorage.decryptString(Buffer.from(vault.protection.wrappedKey, 'base64'));
     vaultKey = Buffer.from(keyB64, 'base64');
     vaultData = decryptVault(vault, vaultKey);
+    let changed = prepareVaultData();
     if (!vaultData.settings?.uiV2) {
       vaultData.settings = { ...vaultData.settings, hideCodes: false, uiV2: true };
-      saveAccounts();
+      changed = true;
     }
+    if (changed) saveAccounts();
   }
 }
 
@@ -254,6 +270,7 @@ ipcMain.handle('vault:unlock', async (_event, password) => {
     const vault = readVaultObject(vaultPath());
     if (vault.version === 1) {
       vaultData = decryptLegacyVault(vault, password);
+      prepareVaultData();
       vaultKey = generateVaultKey();
       saveVault(wrapKeyWithPassword(vaultKey, password)); // notun format-e convert
     } else {
@@ -261,6 +278,7 @@ ipcMain.handle('vault:unlock', async (_event, password) => {
       vaultData = decryptVault(vault, vaultKey);
       protectionMode = 'password';
       currentProtection = vault.protection;
+      if (prepareVaultData()) saveAccounts();
     }
     failedAttempts = 0;
     return status();
@@ -338,11 +356,33 @@ ipcMain.handle('accounts:add', (_event, input) => {
   return status();
 });
 
+// Delete mane trash-e pathano: 30 din thakbe, tarpor permanent delete.
 ipcMain.handle('accounts:delete', (_event, id) => {
   if (!vaultData) throw new Error('Vault is locked.');
-  vaultData.accounts = vaultData.accounts.filter((a) => a.id !== id);
+  if (!moveToTrash(vaultData, id)) throw new Error('Account not found.');
   saveAccounts();
   return status();
+});
+
+// Trash list: dekhte gelei 30 din par howa-gulo age permanent delete hoy.
+ipcMain.handle('trash:list', () => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  if (prepareVaultData()) saveAccounts();
+  return listTrash(vaultData);
+});
+
+ipcMain.handle('trash:restore', (_event, ids) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const result = restoreFromTrash(vaultData, ids);
+  if (result.restored > 0) saveAccounts();
+  return { ...result, status: status() };
+});
+
+ipcMain.handle('trash:delete', (_event, ids) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  const deleted = deleteFromTrash(vaultData, ids);
+  if (deleted > 0) saveAccounts();
+  return { deleted, status: status() };
 });
 
 
@@ -427,18 +467,6 @@ ipcMain.handle('accounts:reorder', (_event, ids) => {
 });
 
 
-ipcMain.handle('accounts:qrLink', (_event, id) => {
-  if (!vaultData) throw new Error('Vault is locked.');
-  const item = vaultData.accounts.find((a) => a.id === id);
-  if (!item) throw new Error('Account not found.');
-  const label = encodeURIComponent(`${item.issuer}:${item.account}`);
-  const params = new URLSearchParams({
-    secret: item.secret, issuer: item.issuer,
-    digits: String(item.digits || 6), period: String(item.period || 30),
-    algorithm: item.algorithm || 'SHA1',
-  });
-  return { issuer: item.issuer, account: item.account, link: `otpauth://totp/${label}?${params}` };
-});
 
 let clipboardTimer = null;
 ipcMain.handle('accounts:copy', (_event, id) => {
@@ -674,6 +702,7 @@ ipcMain.handle('vault:unlockPin', async (_event, pin) => {
   vaultData = decryptVault(vault, vaultKey);
   protectionMode = vault.protection.mode;
   currentProtection = vault.protection;
+  if (prepareVaultData()) saveAccounts();
   lastActivity = Date.now();
   return status();
 });

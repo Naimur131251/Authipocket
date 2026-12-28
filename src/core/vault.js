@@ -88,6 +88,7 @@ function emptyVaultData() {
     version: 1,
     createdAt: new Date().toISOString(),
     accounts: [],
+    trash: [],
     settings: { autoLockMinutes: 5, hideCodes: true, backupFolder: '' },
   };
 }

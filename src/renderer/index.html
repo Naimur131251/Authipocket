@@ -38,11 +38,12 @@
           </div>
         </div>
         <nav class="nav">
-          <button type="button" class="nav-item active" data-tab="accounts">Accounts</button>
-          <button type="button" class="nav-item" data-tab="add">Add account</button>
-          <button type="button" class="nav-item" data-tab="import">Import &amp; backup</button>
-          <button type="button" class="nav-item" data-tab="lock">App lock</button>
-          <button type="button" class="nav-item" data-tab="settings">Settings</button>
+          <button type="button" class="nav-item active" data-tab="accounts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Accounts</button>
+          <button type="button" class="nav-item" data-tab="add"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Add account</button>
+          <button type="button" class="nav-item" data-tab="import"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span>Import &amp; backup</button>
+          <button type="button" class="nav-item" data-tab="lock"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>App lock</button>
+          <button type="button" class="nav-item" data-tab="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></span>Settings</button>
+          <button type="button" class="nav-item" data-tab="trash"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></svg></span>Trash<span id="trashCount" class="nav-badge" hidden></span></button>
         </nav>
         <div class="sidebar-foot">
           <p class="ok">● Vault open</p>
@@ -111,6 +112,19 @@
         <p id="backupError" class="error" aria-live="polite"></p>
         <p id="backupOk" class="ok-small" aria-live="polite"></p>
       </div></div>
+        <div class="tab-page" data-page="trash">      <div class="settings trash-panel">
+        <h2>Trash</h2>
+        <p class="note">Deleted accounts stay here for 30 days, then they are permanently deleted. Restore an account to use its codes again.</p>
+        <label class="check select-all"><input id="trashSelectAll" type="checkbox" /> Select all</label>
+        <div id="trashList" class="export-list trash-list"></div>
+        <p id="trashEmpty" class="note empty" hidden>Trash is empty.</p>
+        <div class="row">
+          <button id="trashRestoreBtn" type="button" class="secondary" disabled>Restore selected</button>
+          <button id="trashDeleteBtn" type="button" class="danger-btn" disabled>Delete selected forever</button>
+        </div>
+        <p id="trashError" class="error" aria-live="polite"></p>
+        <p id="trashOk" class="ok-small" aria-live="polite"></p>
+      </div></div>
         <div class="tab-page" data-page="lock">      <div class="settings">
         <h2>App lock</h2>
         <p id="lockState" class="sub"></p>
@@ -165,12 +179,14 @@
       </div>
     </section>
   </main>
-  <div id="qrModal" class="qr-modal" hidden>
-    <div class="qr-card">
-      <h2 id="qrTitle">Account QR</h2>
-      <div id="qrBox" class="qr-box"></div>
-      <p class="qr-warn">This QR code contains your secret key. Scan it with your phone, then close this window. Never screenshot or share it.</p>
-      <button id="qrClose" type="button">Close</button>
+  <div id="confirmModal" class="qr-modal" hidden>
+    <div class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmText" class="note"></p>
+      <div class="row confirm-row">
+        <button id="confirmCancel" type="button" class="secondary">Cancel</button>
+        <button id="confirmOk" type="button" class="danger-btn">Delete</button>
+      </div>
     </div>
   </div>
   <div id="exportModal" class="qr-modal" hidden>

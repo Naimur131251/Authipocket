@@ -33,7 +33,14 @@ function render(status) {
     unlockPassword.focus();
     return;
   }
-  accountInfo.textContent = `Accounts: ${status.accountCount}`;
+  accountInfo.textContent = status.trashCount > 0
+    ? `Accounts: ${status.accountCount} · Trash: ${status.trashCount}`
+    : `Accounts: ${status.accountCount}`;
+  const trashBadge = document.getElementById('trashCount');
+  if (trashBadge) {
+    trashBadge.hidden = !(status.trashCount > 0);
+    trashBadge.textContent = status.trashCount > 0 ? String(status.trashCount) : '';
+  }
   const folderInfo = document.getElementById('backupFolderInfo');
   if (folderInfo) {
     folderInfo.textContent = status.backupFolder
@@ -166,6 +173,29 @@ function showToast(message) {
   toast.textContent = message;
   setTimeout(() => { toast.textContent = ''; }, 2500);
 }
+
+// Confirmation popup: Delete / permanent delete-er age jiggesh kore.
+let confirmResolve = null;
+function closeConfirm(answer) {
+  document.getElementById('confirmModal').hidden = true;
+  if (confirmResolve) { confirmResolve(answer); confirmResolve = null; }
+}
+function openConfirm({ title, text, okText }) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmText').textContent = text;
+  document.getElementById('confirmOk').textContent = okText;
+  document.getElementById('confirmModal').hidden = false;
+  document.getElementById('confirmCancel').focus();
+  return new Promise((resolve) => { confirmResolve = resolve; });
+}
+document.getElementById('confirmOk').addEventListener('click', () => closeConfirm(true));
+document.getElementById('confirmCancel').addEventListener('click', () => closeConfirm(false));
+document.getElementById('confirmModal').addEventListener('click', (event) => {
+  if (event.target.id === 'confirmModal') closeConfirm(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !document.getElementById('confirmModal').hidden) closeConfirm(false);
+});
 
 function renderSectionChips(all) {
   const chipsEl = document.getElementById('sectionChips');
@@ -319,28 +349,17 @@ async function refreshCards() {
       del.type = 'button';
       del.textContent = 'Delete';
       del.addEventListener('click', async () => {
-        if (del.textContent !== 'Sure?') {
-          del.textContent = 'Sure?';
-          setTimeout(() => { del.textContent = 'Delete'; }, 3000);
-          return;
-        }
+        const ok = await openConfirm({
+          title: 'Move to Trash?',
+          text: `"${a.issuer} · ${a.account}" will move to Trash and stay there for 30 days. You can restore it from Trash any time before that.`,
+          okText: 'Move to Trash',
+        });
+        if (!ok) return;
         render(await window.authipocket.deleteAccount(a.id));
         refreshCards();
+        showToast(`Moved ${a.issuer} to Trash`);
       });
-      const qrBtn = document.createElement('button');
-      qrBtn.className = 'edit';
-      qrBtn.type = 'button';
-      qrBtn.textContent = 'QR';
-      qrBtn.addEventListener('click', async () => {
-        const data = await window.authipocket.accountQrLink(a.id);
-        document.getElementById('qrTitle').textContent = `${data.issuer} · ${data.account}`;
-        const qr = qrcode(0, 'M');
-        qr.addData(data.link);
-        qr.make();
-        document.getElementById('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 12, scalable: true });
-        document.getElementById('qrModal').hidden = false;
-      });
-      actions.append(qrBtn, edit, del);
+      actions.append(edit, del);
       meta.append(next, actions);
       const bar = document.createElement('div');
       bar.className = 'bar';
@@ -627,6 +646,158 @@ document.getElementById('exportClose').addEventListener('click', () => {
   exportResult.hidden = true;
 });
 
+// --- Trash: 30 din, restore, permanent delete (ekta ekta / select all) ---
+const trashList = document.getElementById('trashList');
+const trashSelectAll = document.getElementById('trashSelectAll');
+const trashEmpty = document.getElementById('trashEmpty');
+const trashError = document.getElementById('trashError');
+const trashOk = document.getElementById('trashOk');
+const trashRestoreBtn = document.getElementById('trashRestoreBtn');
+const trashDeleteBtn = document.getElementById('trashDeleteBtn');
+
+function trashCheckboxes() {
+  return [...trashList.querySelectorAll('input[type="checkbox"]')];
+}
+function syncTrashSelectAll() {
+  const boxes = trashCheckboxes();
+  const checked = boxes.filter((b) => b.checked).length;
+  trashSelectAll.checked = boxes.length > 0 && checked === boxes.length;
+  trashSelectAll.indeterminate = checked > 0 && checked < boxes.length;
+  trashSelectAll.disabled = boxes.length === 0;
+  trashRestoreBtn.disabled = checked === 0;
+  trashDeleteBtn.disabled = checked === 0;
+}
+trashSelectAll.addEventListener('change', () => {
+  for (const box of trashCheckboxes()) box.checked = trashSelectAll.checked;
+  syncTrashSelectAll();
+});
+
+async function refreshTrash() {
+  if (homeView.hidden) return;
+  trashError.textContent = '';
+  try {
+    const items = await window.authipocket.listTrash();
+    trashList.replaceChildren();
+    trashList.hidden = items.length === 0;
+    trashEmpty.hidden = items.length > 0;
+    for (const item of items) {
+      const row = document.createElement('div');
+      row.className = 'trash-item';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = item.id;
+      box.setAttribute('aria-label', `Select ${item.issuer} ${item.account}`);
+      box.addEventListener('change', syncTrashSelectAll);
+      const who = document.createElement('span');
+      who.className = 'who';
+      const issuer = document.createElement('strong');
+      issuer.textContent = item.issuer;
+      const account = document.createElement('span');
+      account.textContent = item.account;
+      who.append(issuer, account);
+      const days = document.createElement('span');
+      days.className = item.daysRemaining <= 3 ? 'trash-days soon' : 'trash-days';
+      days.textContent = item.daysRemaining === 1
+        ? '1 day left'
+        : `${item.daysRemaining} days left`;
+      const actions = document.createElement('span');
+      actions.className = 'trash-actions';
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'restore';
+      restore.textContent = 'Restore';
+      restore.addEventListener('click', async () => {
+        trashError.textContent = '';
+        trashOk.textContent = '';
+        try {
+          const result = await window.authipocket.restoreTrash([item.id]);
+          render(result.status);
+          if (result.restored > 0) {
+            trashOk.textContent = `Restored ${item.issuer}.`;
+            refreshCards();
+          } else {
+            trashError.textContent = 'This account is already in your accounts, so it stayed in Trash.';
+          }
+          refreshTrash();
+        } catch (err) {
+          trashError.textContent = cleanError(err);
+        }
+      });
+      const delForever = document.createElement('button');
+      delForever.type = 'button';
+      delForever.className = 'delete-forever';
+      delForever.textContent = 'Delete forever';
+      delForever.addEventListener('click', async () => {
+        const ok = await openConfirm({
+          title: 'Delete forever?',
+          text: `"${item.issuer} · ${item.account}" will be permanently deleted. This cannot be undone.`,
+          okText: 'Delete forever',
+        });
+        if (!ok) return;
+        trashError.textContent = '';
+        trashOk.textContent = '';
+        try {
+          const result = await window.authipocket.deleteTrash([item.id]);
+          render(result.status);
+          trashOk.textContent = `Permanently deleted ${item.issuer}.`;
+          refreshTrash();
+        } catch (err) {
+          trashError.textContent = cleanError(err);
+        }
+      });
+      actions.append(restore, delForever);
+      row.append(box, who, days, actions);
+      trashList.append(row);
+    }
+    syncTrashSelectAll();
+  } catch (err) {
+    trashError.textContent = cleanError(err);
+  }
+}
+
+trashRestoreBtn.addEventListener('click', async () => {
+  const ids = trashCheckboxes().filter((b) => b.checked).map((b) => b.value);
+  if (ids.length === 0) return;
+  trashError.textContent = '';
+  trashOk.textContent = '';
+  trashRestoreBtn.disabled = true;
+  try {
+    const result = await window.authipocket.restoreTrash(ids);
+    render(result.status);
+    trashOk.textContent = result.skipped > 0
+      ? `Restored ${result.restored} account(s). ${result.skipped} already in your accounts, stayed in Trash.`
+      : `Restored ${result.restored} account(s).`;
+    refreshCards();
+    refreshTrash();
+  } catch (err) {
+    trashError.textContent = cleanError(err);
+    syncTrashSelectAll();
+  }
+});
+
+trashDeleteBtn.addEventListener('click', async () => {
+  const ids = trashCheckboxes().filter((b) => b.checked).map((b) => b.value);
+  if (ids.length === 0) return;
+  const ok = await openConfirm({
+    title: 'Delete forever?',
+    text: `${ids.length} account(s) will be permanently deleted. This cannot be undone.`,
+    okText: 'Delete forever',
+  });
+  if (!ok) return;
+  trashError.textContent = '';
+  trashOk.textContent = '';
+  trashDeleteBtn.disabled = true;
+  try {
+    const result = await window.authipocket.deleteTrash(ids);
+    render(result.status);
+    trashOk.textContent = `Permanently deleted ${result.deleted} account(s).`;
+    refreshTrash();
+  } catch (err) {
+    trashError.textContent = cleanError(err);
+    syncTrashSelectAll();
+  }
+});
+
 // --- Step 6: settings, auto-lock activity, change password ---
 const themeSelect = document.getElementById('themeSelect');
 const autoLockSelect = document.getElementById('autoLockSelect');
@@ -745,6 +916,7 @@ function showTab(name) {
   document.querySelectorAll('.tab-page').forEach((page) => {
     page.classList.toggle('active', page.dataset.page === name);
   });
+  if (name === 'trash') refreshTrash();
 }
 document.querySelectorAll('.nav-item').forEach((item) => {
   item.addEventListener('click', () => showTab(item.dataset.tab));
@@ -770,7 +942,3 @@ document.querySelectorAll('input[type="password"]').forEach((input) => {
   wrap.appendChild(eye);
 });
 
-document.getElementById('qrClose').addEventListener('click', () => {
-  document.getElementById('qrBox').innerHTML = '';
-  document.getElementById('qrModal').hidden = true;
-});
