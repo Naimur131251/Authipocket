@@ -237,8 +237,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1080,
     height: 720,
-    minWidth: 860,
-    minHeight: 560,
+    minWidth: 520,
+    minHeight: 480,
     title: 'Authipocket',
     icon: path.join(__dirname, '..', 'assets', 'icon.ico'),
     backgroundColor: '#0b1220',

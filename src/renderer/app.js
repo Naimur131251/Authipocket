@@ -161,6 +161,8 @@ const addLinkBtn = document.getElementById('addLinkBtn');
 let codesHidden = false;
 let activeSection = 'All';
 let editingId = null;
+let copiedId = null;
+let copiedUntil = 0;
 
 const AVATAR_COLORS = ['#2dd4bf', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#4ade80'];
 function avatarColor(text) {
@@ -317,8 +319,16 @@ async function refreshCards() {
       code.className = codesHidden ? 'code hidden-code' : 'code';
       code.title = 'Click to copy';
       code.textContent = formatCode(a.code);
+      const copiedPill = document.createElement('span');
+      copiedPill.className = 'copied-pill';
+      copiedPill.textContent = 'Copied \u2713';
+      if (a.id === copiedId && Date.now() < copiedUntil) copiedPill.classList.add('show');
       code.addEventListener('click', async () => {
         await window.authipocket.copyCode(a.id);
+        copiedId = a.id;
+        copiedUntil = Date.now() + 1500;
+        copiedPill.classList.add('show');
+        setTimeout(() => copiedPill.classList.remove('show'), 1500);
         showToast(`Copied ${a.issuer} code`);
       });
       const meta = document.createElement('div');
@@ -367,7 +377,7 @@ async function refreshCards() {
       fill.className = 'bar-fill';
       fill.style.width = `${(a.secondsRemaining / a.period) * 100}%`;
       bar.append(fill);
-      card.append(head, code, meta, bar);
+      card.append(head, code, meta, bar, copiedPill);
       cardsEl.append(card);
     }
   } catch {

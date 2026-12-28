@@ -21,6 +21,10 @@ body.light {
   --muted: #64748b;
 }
 * { box-sizing: border-box; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 body {
   margin: 0;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -93,11 +97,12 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 .content { padding: 22px 26px 32px; min-width: 0; }
 .topbar { display: grid; gap: 8px; margin-bottom: 18px; }
 .toolbar { display: flex; gap: 10px; }
+.toolbar input { flex: 1; min-width: 0; }
 .tab-page { display: none; }
 .tab-page.active { display: block; }
 .cards {
   display: grid; gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
 }
 .card {
   background: var(--surface); border: 1px solid var(--border);
@@ -240,3 +245,53 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 .trash-actions button { background: none; padding: 0; font-size: 13px; font-weight: 500; }
 .trash-actions .restore { color: var(--accent); }
 .trash-actions .delete-forever { color: var(--danger); }
+
+/* Copied tick on card */
+.copied-pill {
+  position: absolute; top: 82px; right: 18px;
+  background: var(--accent); color: #04211c;
+  font-size: 12px; font-weight: 700;
+  padding: 4px 11px; border-radius: 99px;
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .25s ease, transform .25s ease;
+  pointer-events: none;
+}
+.copied-pill.show { opacity: 1; transform: translateY(0); }
+
+/* Compact window: slim icon sidebar, hover to expand */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 68px 1fr; }
+  .sidebar {
+    padding: 22px 10px; position: sticky; z-index: 30;
+    width: 68px; overflow: hidden;
+    transition: width .25s ease, box-shadow .25s ease;
+  }
+  .brand { justify-content: center; padding: 0; }
+  .brand > div { display: none; }
+  .nav-item {
+    justify-content: center; padding: 11px 0; font-size: 0;
+    position: relative; white-space: nowrap;
+  }
+  .nav-badge {
+    position: absolute; top: 3px; right: 3px; margin: 0;
+    padding: 0 6px; font-size: 10px;
+  }
+  .sidebar-foot { display: none; }
+  .content { padding: 18px 16px 28px; }
+
+  .sidebar:hover, .sidebar:focus-within {
+    width: 232px;
+    box-shadow: 12px 0 32px rgba(2, 6, 17, .45);
+  }
+  .sidebar:hover .brand, .sidebar:focus-within .brand {
+    justify-content: flex-start; padding: 0 6px;
+  }
+  .sidebar:hover .brand > div, .sidebar:focus-within .brand > div { display: block; }
+  .sidebar:hover .nav-item, .sidebar:focus-within .nav-item {
+    justify-content: flex-start; padding: 11px 14px; font-size: 14px;
+  }
+  .sidebar:hover .nav-badge, .sidebar:focus-within .nav-badge {
+    position: static; margin-left: 8px; padding: 1px 8px; font-size: 11px;
+  }
+  .sidebar:hover .sidebar-foot, .sidebar:focus-within .sidebar-foot { display: grid; }
+}
