@@ -13,6 +13,7 @@ const path = require('node:path');
 const {
   generateVaultKey, encryptVault, decryptVault,
   wrapKeyWithPassword, unwrapKeyWithPassword, decryptLegacyVault,
+  unwrapKeyWithRecovery, hasRecoveryKey, addRecoveryWrap,
   emptyVaultData, writeVaultFile, readVaultObject, readBackup,
 } = require('./core/vault');
 const { totp, validateAccountInput } = require('./core/totp');
@@ -39,6 +40,7 @@ let vaultKey = null;
 let protectionMode = 'device';
 let currentProtection = null;
 let failedAttempts = 0;
+let mustResetPassword = false; // recovery key diye khulle notun password ditei hobe
 let lastActivity = Date.now();
 let tray = null;
 let isQuitting = false;
@@ -73,6 +75,8 @@ function status() {
     exists: fs.existsSync(vaultPath()),
     locked: vaultData === null,
     protectionMode,
+    hasRecoveryKey: hasRecoveryKey(currentProtection),
+    mustResetPassword,
     accountCount: vaultData ? vaultData.accounts.length : 0,
     trashCount: vaultData && Array.isArray(vaultData.trash) ? vaultData.trash.length : 0,
     hideCodes: Boolean(vaultData?.settings?.hideCodes),
@@ -281,6 +285,7 @@ ipcMain.handle('vault:unlock', async (_event, password) => {
       if (prepareVaultData()) saveAccounts();
     }
     failedAttempts = 0;
+    mustResetPassword = false;
     return status();
   } catch {
     vaultData = null;
@@ -295,25 +300,85 @@ ipcMain.handle('vault:lock', () => {
   if (protectionMode === 'password') {
     vaultData = null;
     vaultKey = null;
+    mustResetPassword = false;
   }
   return status();
 });
 
-// Settings: master password lock chalu
+// "Forgot password?": recovery key diye vault khulo. Khullei notun master
+// password dite hobe (mustResetPassword), ar tokhon notun recovery key-o
+// banano hobe — purono recovery key batil hoye jabe.
+ipcMain.handle('vault:unlockRecovery', async (_event, recoveryKey) => {
+  try {
+    const vault = readVaultObject(vaultPath());
+    if (!hasRecoveryKey(vault.protection)) {
+      throw new Error('No recovery key is set for this vault.');
+    }
+    vaultKey = unwrapKeyWithRecovery(vault.protection.recovery, recoveryKey);
+    vaultData = decryptVault(vault, vaultKey);
+    protectionMode = 'password';
+    currentProtection = vault.protection;
+    if (prepareVaultData()) saveAccounts();
+    failedAttempts = 0;
+    mustResetPassword = true;
+    lastActivity = Date.now();
+    return status();
+  } catch (err) {
+    vaultData = null;
+    vaultKey = null;
+    if (String(err.message || '').startsWith('No recovery key')) throw err;
+    failedAttempts += 1;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(failedAttempts * 1000, 5000)));
+    throw new Error('Wrong recovery key.');
+  }
+});
+
+// Recovery diye kholar por notun master password bosao. Sathe notun
+// recovery key banano hoy (puronota batil), quick-unlock PIN-o muche jay.
+ipcMain.handle('vault:resetPasswordAfterRecovery', (_event, newPassword) => {
+  if (!vaultData || !mustResetPassword) throw new Error('Recovery unlock is not active.');
+  checkPasswordInput(newPassword);
+  const { protection, recoveryKey } = addRecoveryWrap(
+    wrapKeyWithPassword(vaultKey, newPassword), vaultKey,
+  );
+  saveVault(protection);
+  mustResetPassword = false;
+  try { fs.unlinkSync(path.join(app.getPath('userData'), 'quick-unlock.json')); } catch { /* nai */ }
+  return { ...status(), recoveryKey };
+});
+
+// Settings: master password lock chalu. Sathe recovery key baniye ekbar
+// dekhano hoy, jate password bhule geleo vault khola jay.
 ipcMain.handle('vault:enablePassword', (_event, password) => {
   if (!vaultData) throw new Error('Vault is locked.');
   checkPasswordInput(password);
-  saveVault(wrapKeyWithPassword(vaultKey, password));
-  return status();
+  const { protection, recoveryKey } = addRecoveryWrap(
+    wrapKeyWithPassword(vaultKey, password), vaultKey,
+  );
+  saveVault(protection);
+  return { ...status(), recoveryKey };
 });
 
-// Settings: master password lock bondho (age current password jachai)
+// Settings: recovery key banano / notun kore banano (current password lage).
+// Notun banale purono recovery key batil hoye jay.
+ipcMain.handle('vault:createRecoveryKey', (_event, password) => {
+  if (!vaultData || protectionMode !== 'password') throw new Error('Turn on App lock first.');
+  checkPasswordInput(password);
+  const vault = readVaultObject(vaultPath());
+  unwrapKeyWithPassword(vault.protection, password); // bhul hole error
+  const { protection, recoveryKey } = addRecoveryWrap(vault.protection, vaultKey);
+  saveVault(protection);
+  return { ...status(), recoveryKey };
+});
+
+// Settings: master password lock bondho (age current password jachai).
+// Device mode-e gele recovery wrap-o thake na.
 ipcMain.handle('vault:disablePassword', (_event, password) => {
-  try { fs.unlinkSync(path.join(app.getPath('userData'), 'quick-unlock.json')); } catch { /* nai */ }
   if (!vaultData) throw new Error('Vault is locked.');
   checkPasswordInput(password);
   const vault = readVaultObject(vaultPath());
   unwrapKeyWithPassword(vault.protection, password); // bhul hole error
+  try { fs.unlinkSync(path.join(app.getPath('userData'), 'quick-unlock.json')); } catch { /* nai */ }
   saveVault(deviceProtection(vaultKey));
   return status();
 });
@@ -641,7 +706,11 @@ ipcMain.handle('vault:changePassword', (_event, currentPassword, newPassword) =>
   checkPasswordInput(newPassword);
   const vault = readVaultObject(vaultPath());
   unwrapKeyWithPassword(vault.protection, currentPassword); // bhul hole error
-  saveVault(wrapKeyWithPassword(vaultKey, newPassword));
+  // Vault key ek-i thake, tai recovery wrap-ta rekhe dile recovery key
+  // password bodlanor poro kaj korbe.
+  const protection = wrapKeyWithPassword(vaultKey, newPassword);
+  if (hasRecoveryKey(vault.protection)) protection.recovery = vault.protection.recovery;
+  saveVault(protection);
   return status();
 });
 
@@ -698,6 +767,7 @@ ipcMain.handle('vault:unlockPin', async (_event, pin) => {
     throw new Error('Wrong PIN.');
   }
   pinFailures = 0;
+  mustResetPassword = false;
   const vault = readVaultObject(vaultPath());
   vaultData = decryptVault(vault, vaultKey);
   protectionMode = vault.protection.mode;
@@ -711,6 +781,7 @@ function lockNow() {
   if (protectionMode !== 'password' || !vaultData) return;
   vaultData = null;
   vaultKey = null;
+  mustResetPassword = false;
   mainWindow?.webContents.send('vault:locked');
 }
 

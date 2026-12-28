@@ -56,8 +56,9 @@ h1 { font-size: 26px; margin: 10px 0 4px; }
 h2 { font-size: 18px; margin: 0 0 4px; }
 .sub, .note { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .ok { color: var(--accent); font-weight: 600; margin: 0; }
-.ok-small { color: var(--accent); font-size: 13px; min-height: 16px; margin: 0; }
-.error { color: var(--danger); font-size: 13px; min-height: 16px; margin: 0; }
+.ok-small { color: var(--accent); font-size: 13px; margin: 0; }
+.ok-small:empty, .error:empty { display: none; }
+.error { color: var(--danger); font-size: 13px; margin: 0; }
 .lock-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .lock-card {
   width: min(400px, 100%); display: grid; gap: 14px; text-align: center;
@@ -294,4 +295,22 @@ h2 { font-size: 18px; margin: 0 0 4px; }
     position: static; margin-left: 8px; padding: 1px 8px; font-size: 11px;
   }
   .sidebar:hover .sidebar-foot, .sidebar:focus-within .sidebar-foot { display: grid; }
+}
+
+/* Recovery key ("Forgot password") */
+.lock-card #passwordUnlockWrap, .lock-card #recoveryUnlockWrap { display: grid; gap: 12px; }
+button.link-btn {
+  background: none; border: 0; padding: 2px 0;
+  color: var(--accent); font-size: 13px; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+button.link-btn:hover { filter: brightness(1.15); }
+.recovery-card { width: min(480px, calc(100vw - 48px)); }
+.recovery-key-display {
+  margin: 0; padding: 16px; border-radius: 12px;
+  background: var(--surface-2); border: 1px dashed var(--accent);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 17px; font-weight: 700; letter-spacing: 1px;
+  text-align: center; line-height: 1.7; word-break: break-all;
+  user-select: all;
 }

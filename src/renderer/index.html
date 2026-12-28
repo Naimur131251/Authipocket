@@ -14,10 +14,21 @@
         <img class="logo" src="../../assets/logo.png" alt="Authipocket logo" />
         <h1>Authipocket</h1>
         <p class="sub">Enter your master password to unlock the vault</p>
-        <label>Master password
-          <input id="unlockPassword" type="password" autocomplete="current-password" />
-        </label>
-        <button id="unlockBtn" type="button">Unlock</button>
+        <div id="passwordUnlockWrap">
+          <label>Master password
+            <input id="unlockPassword" type="password" autocomplete="current-password" />
+          </label>
+          <button id="unlockBtn" type="button">Unlock</button>
+          <button id="forgotBtn" type="button" class="link-btn" hidden>Forgot password?</button>
+        </div>
+        <div id="recoveryUnlockWrap" hidden>
+          <p class="sub">Enter the recovery key you saved when you turned on App lock. You will set a new master password right after.</p>
+          <label>Recovery key
+            <input id="recoveryKeyInput" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" />
+          </label>
+          <button id="recoveryUnlockBtn" type="button">Unlock with recovery key</button>
+          <button id="recoveryBackBtn" type="button" class="link-btn">Back to password</button>
+        </div>
         <div id="pinUnlockWrap" hidden>
           <label>Quick unlock PIN
             <input id="unlockPin" type="password" inputmode="numeric" autocomplete="off" />
@@ -145,6 +156,8 @@
         </label>
         <button id="setPinBtn" type="button" class="secondary" hidden>Set quick unlock PIN</button>
         <button id="removePinBtn" type="button" class="secondary" hidden>Remove quick unlock PIN</button>
+        <p id="recoveryState" class="note" hidden></p>
+        <button id="recoveryKeyBtn" type="button" class="secondary" hidden>Create recovery key</button>
         <p id="settingsError" class="error" aria-live="polite"></p>
         <p id="settingsOk" class="ok-small" aria-live="polite"></p>
       </div></div>
@@ -174,7 +187,7 @@
         <label class="check"><input id="closeToTray" type="checkbox" /> Keep running in the system tray when closed</label>
         <label class="check"><input id="startWithWindows" type="checkbox" /> Start with Windows</label>
         <label class="check"><input id="screenshotProtection" type="checkbox" /> Screenshot protection (window appears black in screenshots and screen recordings)</label>
-        <p class="note">Authipocket v1.2.0 · Offline · Offline, no account, no tracker</p>
+        <!-- <p class="note">Authipocket v1.2.0 · Offline · Offline, no account, no tracker</p> -->
       </div></div>
       </div>
     </section>
@@ -211,6 +224,37 @@
         <button id="exportCopyBtn" type="button" class="secondary">Copy link</button>
       </div>
       <p id="exportError" class="error" aria-live="polite"></p>
+    </div>
+  </div>
+  <div id="recoveryModal" class="qr-modal" hidden>
+    <div class="confirm-card recovery-card" role="alertdialog" aria-modal="true" aria-labelledby="recoveryTitle">
+      <h2 id="recoveryTitle">Save your recovery key</h2>
+      <p class="note">If you forget your master password, this recovery key is the only way back into your vault. Save it somewhere safe, like a password manager or a printed note kept privately.</p>
+      <p class="qr-warn">Anyone who has this key can unlock your vault. It will not be shown again.</p>
+      <p id="recoveryKeyText" class="recovery-key-display"></p>
+      <div class="row">
+        <button id="recoveryCopyBtn" type="button" class="secondary">Copy recovery key</button>
+      </div>
+      <label class="check"><input id="recoverySavedCheck" type="checkbox" /> I saved my recovery key somewhere safe</label>
+      <div class="row confirm-row">
+        <button id="recoveryDoneBtn" type="button" disabled>Done</button>
+      </div>
+    </div>
+  </div>
+  <div id="resetPasswordModal" class="qr-modal" hidden>
+    <div class="confirm-card recovery-card" role="alertdialog" aria-modal="true" aria-labelledby="resetTitle">
+      <h2 id="resetTitle">Set a new master password</h2>
+      <p class="note">You unlocked with your recovery key. Set a new master password now. A new recovery key will be created and the old one will stop working.</p>
+      <label>New master password
+        <input id="resetPassword" type="password" autocomplete="new-password" />
+      </label>
+      <label>Confirm new password
+        <input id="resetConfirm" type="password" autocomplete="new-password" />
+      </label>
+      <p id="resetError" class="error" aria-live="polite"></p>
+      <div class="row confirm-row">
+        <button id="resetSaveBtn" type="button">Save new password</button>
+      </div>
     </div>
   </div>
   <script src="service-icons.js"></script>

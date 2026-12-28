@@ -30,6 +30,10 @@ function render(status) {
   settingsConfirm.value = '';
   if (status.locked) {
     unlockError.textContent = '';
+    document.getElementById('forgotBtn').hidden = !status.hasRecoveryKey;
+    document.getElementById('passwordUnlockWrap').hidden = false;
+    document.getElementById('recoveryUnlockWrap').hidden = true;
+    document.getElementById('recoveryKeyInput').value = '';
     unlockPassword.focus();
     return;
   }
@@ -69,6 +73,18 @@ function render(status) {
   if (removePinBtn) removePinBtn.hidden = !(passwordOn && status.quickUnlock);
   const pinUnlockWrap = document.getElementById('pinUnlockWrap');
   if (pinUnlockWrap) pinUnlockWrap.hidden = !status.quickUnlock;
+  const recoveryState = document.getElementById('recoveryState');
+  const recoveryKeyBtn = document.getElementById('recoveryKeyBtn');
+  if (recoveryState && recoveryKeyBtn) {
+    recoveryState.hidden = !passwordOn;
+    recoveryKeyBtn.hidden = !passwordOn;
+    recoveryState.textContent = status.hasRecoveryKey
+      ? 'Recovery key is set. If you forget your master password, use "Forgot password?" on the lock screen with your saved recovery key. Regenerating creates a new key and the old one stops working.'
+      : 'No recovery key yet. Create one so you can get back in if you forget your master password.';
+    recoveryKeyBtn.textContent = status.hasRecoveryKey
+      ? 'Regenerate recovery key' : 'Create recovery key';
+  }
+  if (status.mustResetPassword) openResetPasswordModal();
   if (npw) npw.hidden = !passwordOn;
   if (cpb) cpb.hidden = !passwordOn;
   const ts = document.getElementById('themeSelect');
@@ -122,6 +138,7 @@ toggleLockBtn.addEventListener('click', async () => {
       : await window.authipocket.enablePassword(settingsPassword.value);
     render(status);
     settingsOk.textContent = passwordOn ? 'App lock turned off.' : 'App lock turned on.';
+    if (status.recoveryKey) showRecoveryModal(status.recoveryKey);
   } catch (err) {
     settingsError.textContent = cleanError(err);
   } finally {
@@ -131,6 +148,126 @@ toggleLockBtn.addEventListener('click', async () => {
 
 lockNowBtn.addEventListener('click', async () => {
   render(await window.authipocket.lockVault());
+});
+
+// --- Recovery key ("Forgot password") ---
+const recoveryModal = document.getElementById('recoveryModal');
+const recoveryKeyText = document.getElementById('recoveryKeyText');
+const recoverySavedCheck = document.getElementById('recoverySavedCheck');
+const recoveryDoneBtn = document.getElementById('recoveryDoneBtn');
+const recoveryCopyBtn = document.getElementById('recoveryCopyBtn');
+
+function showRecoveryModal(key) {
+  recoveryKeyText.textContent = key;
+  recoverySavedCheck.checked = false;
+  recoveryDoneBtn.disabled = true;
+  recoveryCopyBtn.textContent = 'Copy recovery key';
+  recoveryModal.hidden = false;
+}
+
+recoveryCopyBtn.addEventListener('click', async () => {
+  await window.authipocket.copyText(recoveryKeyText.textContent);
+  recoveryCopyBtn.textContent = 'Copied ✓';
+  setTimeout(() => { recoveryCopyBtn.textContent = 'Copy recovery key'; }, 1500);
+});
+recoverySavedCheck.addEventListener('change', () => {
+  recoveryDoneBtn.disabled = !recoverySavedCheck.checked;
+});
+recoveryDoneBtn.addEventListener('click', () => {
+  recoveryModal.hidden = true;
+  recoveryKeyText.textContent = ''; // screen theke key muche dao
+  recoverySavedCheck.checked = false;
+});
+
+// App lock page theke recovery key banano / notun kore banano
+document.getElementById('recoveryKeyBtn').addEventListener('click', async () => {
+  settingsError.textContent = '';
+  settingsOk.textContent = '';
+  if (!settingsPassword.value) {
+    settingsError.textContent = 'Enter your current master password above first.';
+    settingsPassword.focus();
+    return;
+  }
+  try {
+    const status = await window.authipocket.createRecoveryKey(settingsPassword.value);
+    render(status);
+    settingsOk.textContent = 'New recovery key created. Save it now — the old one no longer works.';
+    if (status.recoveryKey) showRecoveryModal(status.recoveryKey);
+  } catch (err) {
+    settingsError.textContent = cleanError(err);
+  }
+});
+
+// Lock screen: "Forgot password?" -> recovery key form
+document.getElementById('forgotBtn').addEventListener('click', () => {
+  unlockError.textContent = '';
+  document.getElementById('passwordUnlockWrap').hidden = true;
+  document.getElementById('recoveryUnlockWrap').hidden = false;
+  document.getElementById('recoveryKeyInput').focus();
+});
+document.getElementById('recoveryBackBtn').addEventListener('click', () => {
+  unlockError.textContent = '';
+  document.getElementById('recoveryUnlockWrap').hidden = true;
+  document.getElementById('passwordUnlockWrap').hidden = false;
+  unlockPassword.focus();
+});
+const recoveryUnlockBtn = document.getElementById('recoveryUnlockBtn');
+recoveryUnlockBtn.addEventListener('click', async () => {
+  unlockError.textContent = '';
+  recoveryUnlockBtn.disabled = true;
+  try {
+    // render() mustResetPassword dekhle notun password-er modal khulbe
+    render(await window.authipocket.unlockRecovery(
+      document.getElementById('recoveryKeyInput').value,
+    ));
+    document.getElementById('recoveryKeyInput').value = '';
+    refreshCards();
+  } catch (err) {
+    unlockError.textContent = cleanError(err);
+  } finally {
+    recoveryUnlockBtn.disabled = false;
+  }
+});
+document.getElementById('recoveryKeyInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') recoveryUnlockBtn.click();
+});
+
+// Recovery diye kholar por notun master password (modal bondho kora jay na)
+const resetPasswordModal = document.getElementById('resetPasswordModal');
+function openResetPasswordModal() {
+  if (!resetPasswordModal.hidden) return;
+  document.getElementById('resetPassword').value = '';
+  document.getElementById('resetConfirm').value = '';
+  document.getElementById('resetError').textContent = '';
+  resetPasswordModal.hidden = false;
+  document.getElementById('resetPassword').focus();
+}
+const resetSaveBtn = document.getElementById('resetSaveBtn');
+resetSaveBtn.addEventListener('click', async () => {
+  const resetError = document.getElementById('resetError');
+  resetError.textContent = '';
+  const next = document.getElementById('resetPassword').value;
+  if (next !== document.getElementById('resetConfirm').value) {
+    resetError.textContent = 'The two passwords do not match.';
+    return;
+  }
+  resetSaveBtn.disabled = true;
+  try {
+    const status = await window.authipocket.resetPasswordAfterRecovery(next);
+    resetPasswordModal.hidden = true;
+    document.getElementById('resetPassword').value = '';
+    document.getElementById('resetConfirm').value = '';
+    render(status);
+    refreshCards();
+    if (status.recoveryKey) showRecoveryModal(status.recoveryKey);
+  } catch (err) {
+    resetError.textContent = cleanError(err);
+  } finally {
+    resetSaveBtn.disabled = false;
+  }
+});
+document.getElementById('resetConfirm').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') resetSaveBtn.click();
 });
 
 refresh().catch((err) => {

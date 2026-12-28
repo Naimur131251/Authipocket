@@ -10,6 +10,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { base32Encode, base32Decode } = require('./totp');
 
 const KDF = { N: 32768, r: 8, p: 1, keyLen: 32, maxmem: 64 * 1024 * 1024 };
 
@@ -74,6 +75,72 @@ function unwrapKeyWithPassword(protection, password) {
   return aesDecrypt(kek, protection.wrappedKey); // bhul password hole error
 }
 
+// Recovery key ("Forgot password"): App lock chalu korar somoy ekta lomba
+// random key dekhano hoy ekbar-i. User seta likhe/copy kore nirapod jaygay
+// rakhe. Vault key-take oi recovery key diyeo alada kore wrap kore rakha hoy
+// (protection.recovery), tai master password bhule geleo recovery key diye
+// vault khola jay. Recovery key nije kokhono plaintext-e save hoy na.
+const RECOVERY_KEY_BYTES = 25; // 25 byte = 40 base32 character, 10 group x 4
+
+function formatRecoveryKey(rawBytes) {
+  const clean = base32Encode(rawBytes);
+  return clean.match(/.{4}/g).join('-');
+}
+
+// User ja type/paste koruk (choto hater, space, dash shoho/baad diye) setake
+// asol bytes-e ferot ano. Bhul format hole error.
+function parseRecoveryKey(input) {
+  const clean = String(input || '').toUpperCase().replace(/[\s-]/g, '');
+  if (!/^[A-Z2-7]{40}$/.test(clean)) {
+    throw new Error('Recovery key format is not valid.');
+  }
+  const raw = base32Decode(clean);
+  if (raw.length !== RECOVERY_KEY_BYTES) {
+    throw new Error('Recovery key format is not valid.');
+  }
+  return raw;
+}
+
+// Notun recovery key baniye vault key wrap kore dao.
+// Ferot: { recoveryKey: user-ke dekhanor string, recovery: save korar object }
+function wrapKeyWithRecovery(vaultKey) {
+  const raw = crypto.randomBytes(RECOVERY_KEY_BYTES);
+  const salt = crypto.randomBytes(16);
+  const kek = deriveKey(raw, salt);
+  return {
+    recoveryKey: formatRecoveryKey(raw),
+    recovery: {
+      kdf: { name: 'scrypt', salt: salt.toString('base64'), N: KDF.N, r: KDF.r, p: KDF.p, keyLen: KDF.keyLen },
+      wrappedKey: aesEncrypt(kek, vaultKey),
+    },
+  };
+}
+
+function unwrapKeyWithRecovery(recovery, input) {
+  if (!recovery?.kdf || !recovery?.wrappedKey) {
+    throw new Error('No recovery key is set for this vault.');
+  }
+  const raw = parseRecoveryKey(input);
+  const kek = deriveKey(raw, Buffer.from(recovery.kdf.salt, 'base64'), recovery.kdf);
+  return aesDecrypt(kek, recovery.wrappedKey); // bhul recovery key hole error
+}
+
+function hasRecoveryKey(protection) {
+  return Boolean(protection?.recovery?.wrappedKey);
+}
+
+// Protection object-e notun recovery wrap bosao (ager ta thakle seta batil
+// hoye jay, karon wrap-tai bodle jay). Asol protection bodlay na.
+function addRecoveryWrap(protection, vaultKey) {
+  const { recoveryKey, recovery } = wrapKeyWithRecovery(vaultKey);
+  return { protection: { ...protection, recovery }, recoveryKey };
+}
+
+function removeRecoveryWrap(protection) {
+  const { recovery, ...rest } = protection || {};
+  return rest;
+}
+
 // Step 2-er prothom version (version 1) kholar jonno, jodi keu baniye thake
 function decryptLegacyVault(vault, password) {
   if (!vault || vault.version !== 1 || vault.kdf?.name !== 'scrypt') {
@@ -134,6 +201,13 @@ module.exports = {
   decryptVault,
   wrapKeyWithPassword,
   unwrapKeyWithPassword,
+  wrapKeyWithRecovery,
+  unwrapKeyWithRecovery,
+  hasRecoveryKey,
+  addRecoveryWrap,
+  removeRecoveryWrap,
+  parseRecoveryKey,
+  formatRecoveryKey,
   decryptLegacyVault,
   emptyVaultData,
   writeVaultFile,
