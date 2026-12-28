@@ -88,7 +88,7 @@ function parseImportFile(text) {
   try {
     data = JSON.parse(trimmed);
   } catch {
-    throw new Error('File format bujhte parlam na. 2FAS/Aegis/Bitwarden/Ente/LastPass export file dao.');
+    throw new Error('Could not read this file. Choose a 2FAS, Aegis, Bitwarden, Ente or LastPass export file.');
   }
 
   if (Array.isArray(data?.services)) fromTwoFas(data, accounts);
@@ -97,7 +97,7 @@ function parseImportFile(text) {
   else if (Array.isArray(data?.accounts) || Array.isArray(data)) fromLastPass(data, accounts);
 
   if (accounts.length === 0) {
-    throw new Error('Ei file-e kono TOTP account pawa gelo na. Encrypted export hole plain export nao.');
+    throw new Error('No TOTP accounts found in this file. If the export is encrypted, export again without encryption.');
   }
   return { format: 'JSON export', accounts };
 }

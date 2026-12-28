@@ -13,13 +13,14 @@ const path = require('node:path');
 const {
   generateVaultKey, encryptVault, decryptVault,
   wrapKeyWithPassword, unwrapKeyWithPassword, decryptLegacyVault,
-  emptyVaultData, writeVaultFile, readVaultObject, createBackup, readBackup,
+  emptyVaultData, writeVaultFile, readVaultObject, readBackup,
 } = require('./core/vault');
 const { totp, validateAccountInput } = require('./core/totp');
 const { parseOtpauthLink } = require('./core/otpauth');
 const { parseMigrationLink } = require('./core/migration');
 const { decodeQrImage } = require('./core/qr-image');
 const { parseImportFile } = require('./core/importers');
+const { createExportLink, parseExportLink, isExportLink } = require('./core/export');
 const crypto = require('node:crypto');
 
 // Internal name + data folder puronotai thakbe: Windows safeStorage
@@ -37,7 +38,7 @@ let failedAttempts = 0;
 let lastActivity = Date.now();
 let tray = null;
 let isQuitting = false;
-let appSettings = { closeToTray: true, startWithWindows: false };
+let appSettings = { closeToTray: true, startWithWindows: false, screenshotProtection: true };
 
 // Rename migration: purono "NGuard Authenticator" folder theke data copy.
 // Copy, delete na — purono folder backup hishebe theke jay.
@@ -76,6 +77,7 @@ function status() {
     sortAccounts: vaultData?.settings?.sortAccounts || 'added',
     closeToTray: Boolean(appSettings.closeToTray),
     startWithWindows: Boolean(appSettings.startWithWindows),
+    screenshotProtection: appSettings.screenshotProtection !== false,
     quickUnlock: fs.existsSync(path.join(app.getPath('userData'), 'quick-unlock.json')),
   };
 }
@@ -118,7 +120,10 @@ function mergeAccounts(incoming) {
     );
     if (duplicate) { skipped += 1; continue; }
     vaultData.accounts.push({
-      id: crypto.randomUUID(), ...clean, createdAt: new Date().toISOString(),
+      id: crypto.randomUUID(), ...clean,
+      group: String(clean.group || '').trim().slice(0, 40),
+      favorite: Boolean(clean.favorite),
+      createdAt: new Date().toISOString(),
     });
     added += 1;
   }
@@ -179,6 +184,12 @@ function applyStartWithWindows() {
   });
 }
 
+function applyScreenshotProtection() {
+  if (!mainWindow) return;
+  // Windows: window screenshot/screen-recording-e kalo dekhabe (Proton-er moto)
+  mainWindow.setContentProtection(appSettings.screenshotProtection !== false);
+}
+
 function showWindow() {
   if (!mainWindow) { createWindow(); return; }
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -223,6 +234,7 @@ function createWindow() {
       sandbox: true,
     },
   });
+  applyScreenshotProtection();
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   if (process.argv.includes('--hidden')) mainWindow.hide();
   mainWindow.on('close', (event) => {
@@ -454,7 +466,36 @@ ipcMain.handle('settings:setHideCodes', (_event, hide) => {
 });
 
 
-// Google Authenticator export QR image / single otpauth QR import
+// Import: Authipocket export link/QR, Google migration QR, single otpauth.
+// Password-protected export/backup hole pendingImport-e rekhe password chai.
+let pendingImport = null; // { kind: 'export', text } | { kind: 'backup', backup }
+
+function importFromText(text, password) {
+  const trimmed = String(text || '').trim();
+  if (isExportLink(trimmed)) {
+    const parsed = parseExportLink(trimmed, password);
+    if (parsed.needsPassword) {
+      pendingImport = { kind: 'export', text: trimmed };
+      return { needsPassword: true };
+    }
+    pendingImport = null;
+    const result = mergeAccounts(parsed.accounts);
+    result.skipped += parsed.skipped;
+    return { ...result, status: status() };
+  }
+  if (trimmed.startsWith('otpauth-migration://')) {
+    const parsed = parseMigrationLink(trimmed);
+    const result = mergeAccounts(parsed.accounts);
+    result.skipped += parsed.skipped;
+    return { ...result, status: status() };
+  }
+  if (trimmed.startsWith('otpauth://')) {
+    const result = mergeAccounts([parseOtpauthLink(trimmed)]);
+    return { ...result, status: status() };
+  }
+  throw new Error('Paste an Authipocket export link or an otpauth link.');
+}
+
 ipcMain.handle('import:qrImage', async () => {
   if (!vaultData) throw new Error('Vault is locked.');
   const picked = await dialog.showOpenDialog(mainWindow, {
@@ -464,70 +505,75 @@ ipcMain.handle('import:qrImage', async () => {
   });
   if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
   const link = decodeQrImage(picked.filePaths[0]);
-  let result;
-  if (link.startsWith('otpauth-migration://')) {
-    const parsed = parseMigrationLink(link);
-    result = mergeAccounts(parsed.accounts);
-    result.skipped += parsed.skipped;
-  } else if (link.startsWith('otpauth://')) {
-    result = mergeAccounts([parseOtpauthLink(link)]);
-  } else {
+  if (!isExportLink(link) && !link.startsWith('otpauth')) {
     throw new Error('This QR is not an authenticator QR.');
   }
+  return importFromText(link);
+});
+
+ipcMain.handle('import:link', (_event, text) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  return importFromText(text);
+});
+
+// Password-protected import-er password ashle ekhane complete hoy.
+ipcMain.handle('import:pendingPassword', (_event, password) => {
+  if (!vaultData) throw new Error('Vault is locked.');
+  if (!pendingImport) throw new Error('Nothing is waiting for a password. Import again.');
+  if (pendingImport.kind === 'export') {
+    return importFromText(pendingImport.text, String(password || ''));
+  }
+  let data;
+  try {
+    data = readBackup(pendingImport.backup, String(password || ''));
+  } catch {
+    throw new Error('Wrong backup password or damaged backup file.');
+  }
+  pendingImport = null;
+  const incoming = (data.accounts || []).map((a) => ({
+    ...validateAccountInput(a), group: a.group || '', favorite: Boolean(a.favorite),
+  }));
+  const result = mergeAccounts(incoming);
   return { ...result, status: status() };
 });
 
+ipcMain.handle('import:cancelPending', () => {
+  pendingImport = null;
+  return { ok: true };
+});
 
 ipcMain.handle('import:otherApp', async () => {
   if (!vaultData) throw new Error('Vault is locked.');
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: '2FAS / Aegis / Bitwarden / Ente / LastPass export file beche nao',
+    title: 'Choose export file (2FAS / Aegis / Bitwarden / Ente / LastPass / Authipocket backup)',
     properties: ['openFile'],
-    filters: [{ name: 'Export file', extensions: ['json', 'txt'] }],
+    filters: [{ name: 'Export file', extensions: ['json', 'txt', 'authipocketbackup', 'nguardbackup'] }],
   });
   if (result.canceled || result.filePaths.length === 0) return { canceled: true };
   const text = fs.readFileSync(result.filePaths[0], 'utf8');
+  // Purono .authipocketbackup / .nguardbackup file-o ekhan thekei import hoy
+  try {
+    const maybeBackup = JSON.parse(text);
+    if (maybeBackup?.type === 'authipocket-backup' || maybeBackup?.type === 'nguard-backup') {
+      pendingImport = { kind: 'backup', backup: maybeBackup };
+      return { needsPassword: true };
+    }
+  } catch { /* JSON na hole niche importers dekhbe */ }
   const { format, accounts } = parseImportFile(text);
-  return { canceled: false, format, ...mergeAccounts(accounts) };
+  return { canceled: false, format, ...mergeAccounts(accounts), status: status() };
 });
 
-ipcMain.handle('backup:export', async (_event, password) => {
+// Export: select kora account diye ekta QR + link. Password optional.
+ipcMain.handle('export:create', (_event, ids, password) => {
   if (!vaultData) throw new Error('Vault is locked.');
-  checkPasswordInput(password);
-  const picked = await dialog.showSaveDialog(mainWindow, {
-    title: 'Save encrypted backup',
-    defaultPath: 'authipocket-backup.authipocketbackup',
-    filters: [{ name: 'Authipocket backup', extensions: ['authipocketbackup'] }],
-  });
-  if (picked.canceled || !picked.filePath) return { canceled: true };
-  fs.writeFileSync(picked.filePath, JSON.stringify(createBackup(vaultData, password), null, 2));
-  return { saved: true, accountCount: vaultData.accounts.length };
+  const wanted = new Set(Array.isArray(ids) ? ids : []);
+  const selected = vaultData.accounts.filter((a) => wanted.has(a.id));
+  return createExportLink(selected, password ? String(password) : null);
 });
 
-ipcMain.handle('backup:import', async (_event, password) => {
-  if (!vaultData) throw new Error('Vault is locked.');
-  checkPasswordInput(password);
-  const picked = await dialog.showOpenDialog(mainWindow, {
-    title: 'Choose Authipocket backup',
-    filters: [{ name: 'Authipocket backup', extensions: ['authipocketbackup', 'nguardbackup'] }],
-    properties: ['openFile'],
-  });
-  if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
-  let backup;
-  try {
-    backup = JSON.parse(fs.readFileSync(picked.filePaths[0], 'utf8'));
-  } catch {
-    throw new Error('Backup file could not be read.');
-  }
-  let data;
-  try {
-    data = readBackup(backup, password);
-  } catch {
-    throw new Error('Wrong backup password or damaged backup file.');
-  }
-  const incoming = (data.accounts || []).map((a) => validateAccountInput(a));
-  const result = mergeAccounts(incoming);
-  return { ...result, status: status() };
+ipcMain.handle('app:copyText', (_event, text) => {
+  clipboard.writeText(String(text || ''));
+  return { copied: true };
 });
 
 ipcMain.handle('backup:chooseFolder', async () => {
@@ -574,6 +620,10 @@ ipcMain.handle('vault:changePassword', (_event, currentPassword, newPassword) =>
 
 ipcMain.handle('settings:app', (_event, patch) => {
   if (typeof patch?.closeToTray === 'boolean') appSettings.closeToTray = patch.closeToTray;
+  if (typeof patch?.screenshotProtection === 'boolean') {
+    appSettings.screenshotProtection = patch.screenshotProtection;
+    applyScreenshotProtection();
+  }
   if (typeof patch?.startWithWindows === 'boolean') {
     appSettings.startWithWindows = patch.startWithWindows;
     applyStartWithWindows();
@@ -590,8 +640,8 @@ function quickUnlockPath() {
 let pinFailures = 0;
 
 ipcMain.handle('vault:setPin', (_event, masterPassword, pin) => {
-  if (!vaultData || protectionMode !== 'password') throw new Error('Age App lock chalu koro.');
-  if (!/^\d{6,8}$/.test(String(pin || ''))) throw new Error('PIN 6 theke 8 digit hote hobe.');
+  if (!vaultData || protectionMode !== 'password') throw new Error('Turn on App lock first.');
+  if (!/^\d{6,8}$/.test(String(pin || ''))) throw new Error('PIN must be 6 to 8 digits.');
   const vault = readVaultObject(vaultPath());
   unwrapKeyWithPassword(vault.protection, masterPassword);
   fs.writeFileSync(quickUnlockPath(), JSON.stringify(wrapKeyWithPassword(vaultKey, String(pin))));
@@ -605,7 +655,7 @@ ipcMain.handle('vault:removePin', () => {
 });
 
 ipcMain.handle('vault:unlockPin', async (_event, pin) => {
-  if (!fs.existsSync(quickUnlockPath())) throw new Error('Quick unlock PIN set kora nai.');
+  if (!fs.existsSync(quickUnlockPath())) throw new Error('Quick unlock PIN is not set.');
   const protection = JSON.parse(fs.readFileSync(quickUnlockPath(), 'utf8'));
   try {
     vaultKey = unwrapKeyWithPassword(protection, String(pin || ''));
@@ -614,10 +664,10 @@ ipcMain.handle('vault:unlockPin', async (_event, pin) => {
     if (pinFailures >= 5) {
       try { fs.unlinkSync(quickUnlockPath()); } catch { /* nai */ }
       pinFailures = 0;
-      throw new Error('5 bar bhul PIN, quick unlock bondho hoye geche. Master password dao.');
+      throw new Error('Too many wrong PIN attempts. Quick unlock is disabled — use your master password.');
     }
     await new Promise((r) => setTimeout(r, pinFailures * 1000));
-    throw new Error('Bhul PIN.');
+    throw new Error('Wrong PIN.');
   }
   pinFailures = 0;
   const vault = readVaultObject(vaultPath());
@@ -678,7 +728,7 @@ function setupAutoUpdate() {
       type: 'info',
       title: 'Update available',
       message: `Authipocket ${info.version} available.`,
-      detail: 'Download kore install korbe?',
+      detail: 'Download and install it now?',
       buttons: ['Download', 'Later'],
       defaultId: 0,
       cancelId: 1,
@@ -689,7 +739,7 @@ function setupAutoUpdate() {
     const result = await dialog.showMessageBox(mainWindow, {
       type: 'info',
       title: 'Update ready',
-      message: 'Update download hoyeche. Ekhon restart kore install korbe?',
+      message: 'Update downloaded. Restart now to install it?',
       buttons: ['Restart now', 'Later'],
       defaultId: 0,
       cancelId: 1,

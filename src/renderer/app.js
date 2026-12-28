@@ -37,8 +37,8 @@ function render(status) {
   const folderInfo = document.getElementById('backupFolderInfo');
   if (folderInfo) {
     folderInfo.textContent = status.backupFolder
-      ? `Auto backup: ${status.backupFolder}`
-      : 'Auto backup folder set kora nei.';
+      ? `Auto backup folder: ${status.backupFolder}`
+      : 'No auto-backup folder selected.';
   }
   if (typeof status.hideCodes === 'boolean' && typeof codesHidden !== 'undefined') {
     codesHidden = status.hideCodes;
@@ -47,8 +47,8 @@ function render(status) {
   }
   const passwordOn = protectionMode === 'password';
   lockState.textContent = passwordOn
-    ? 'Master password lock chalu ache. App khulle password chaibe.'
-    : 'Lock bondho ache. App direct khulbe, Google Authenticator-er moto.';
+    ? 'App lock is on. Your password will be required when the app opens.'
+    : 'App lock is off. The app opens directly, like Google Authenticator.';
   settingsConfirmWrap.hidden = passwordOn;
   toggleLockBtn.textContent = passwordOn ? 'Turn off lock' : 'Turn on lock';
   lockNowBtn.hidden = !passwordOn;
@@ -77,6 +77,8 @@ function render(status) {
   if (ctt) ctt.checked = Boolean(status.closeToTray);
   const sww = document.getElementById('startWithWindows');
   if (sww) sww.checked = Boolean(status.startWithWindows);
+  const spp = document.getElementById('screenshotProtection');
+  if (spp) spp.checked = status.screenshotProtection !== false;
 }
 
 async function refresh() {
@@ -103,7 +105,7 @@ toggleLockBtn.addEventListener('click', async () => {
   settingsOk.textContent = '';
   const passwordOn = protectionMode === 'password';
   if (!passwordOn && settingsPassword.value !== settingsConfirm.value) {
-    settingsError.textContent = 'Dui password mile ni.';
+    settingsError.textContent = 'The two passwords do not match.';
     return;
   }
   toggleLockBtn.disabled = true;
@@ -112,7 +114,7 @@ toggleLockBtn.addEventListener('click', async () => {
       ? await window.authipocket.disablePassword(settingsPassword.value)
       : await window.authipocket.enablePassword(settingsPassword.value);
     render(status);
-    settingsOk.textContent = passwordOn ? 'Lock bondho hoyeche.' : 'Lock chalu hoyeche.';
+    settingsOk.textContent = passwordOn ? 'App lock turned off.' : 'App lock turned on.';
   } catch (err) {
     settingsError.textContent = cleanError(err);
   } finally {
@@ -210,10 +212,10 @@ async function refreshCards() {
       ? sectionAccounts.filter((a) => `${a.issuer} ${a.account} ${a.group || ''}`.toLowerCase().includes(query))
       : sectionAccounts;
     emptyInfo.hidden = all.length > 0;
-    emptyInfo.textContent = 'Ekhono account nei. Niche test account add kore code dekho.';
+    emptyInfo.textContent = 'No accounts yet. Add an account to see its code here.';
     if (all.length > 0 && accounts.length === 0) {
       emptyInfo.hidden = false;
-      emptyInfo.textContent = activeSection === 'Recent' ? 'Ekhono kono code copy koro ni. Code copy korlei Recent-e ashbe.' : 'Ei section-e kichu pawa gelo na.';
+      emptyInfo.textContent = activeSection === 'Recent' ? 'No codes copied yet. Copied codes will appear here.' : 'Nothing found in this section.';
     }
     cardsEl.replaceChildren();
     for (const a of accounts) {
@@ -308,7 +310,7 @@ async function refreshCards() {
         document.getElementById('addGroup').value = a.group || '';
         showTab('add');
         addSecret.value = '';
-        addSecret.placeholder = 'Secret change hobe na';
+        addSecret.placeholder = 'Secret key cannot be changed';
         addBtn.textContent = 'Save edit';
         addIssuer.focus();
       });
@@ -350,7 +352,7 @@ async function refreshCards() {
       cardsEl.append(card);
     }
   } catch {
-    // locked thakle card refresh bondho thakbe
+    // pause card refresh while locked
   }
 }
 
@@ -419,13 +421,13 @@ addBtn.addEventListener('click', async () => {
 cardTimer = setInterval(refreshCards, 1000);
 refreshCards();
 
-// --- Step 5: QR import + backup ---
+// --- Import & export ---
 const importQrBtn = document.getElementById('importQrBtn');
-const backupPassword = document.getElementById('backupPassword');
-const exportBackupBtn = document.getElementById('exportBackupBtn');
-const importBackupBtn = document.getElementById('importBackupBtn');
+const importLinkInput = document.getElementById('importLink');
+const importLinkBtn = document.getElementById('importLinkBtn');
+const importPasswordWrap = document.getElementById('importPasswordWrap');
+const importPassword = document.getElementById('importPassword');
 const backupFolderBtn = document.getElementById('backupFolderBtn');
-const backupFolderInfo = document.getElementById('backupFolderInfo');
 const backupError = document.getElementById('backupError');
 const backupOk = document.getElementById('backupOk');
 
@@ -434,16 +436,30 @@ function backupMessage(error, ok) {
   backupOk.textContent = ok || '';
 }
 
+function handleImportResult(result, doneNote) {
+  if (!result || result.canceled) return;
+  if (result.needsPassword) {
+    importPasswordWrap.hidden = false;
+    importPassword.value = '';
+    importPassword.focus();
+    backupMessage('', 'This export is password-protected. Enter its password to import.');
+    return;
+  }
+  importPasswordWrap.hidden = true;
+  importPassword.value = '';
+  if (result.status) render(result.status);
+  refreshCards();
+  backupMessage('', `Imported ${result.added} account(s), skipped ${result.skipped}.${doneNote || ''}`);
+}
+
 importQrBtn.addEventListener('click', async () => {
   backupMessage('', '');
   importQrBtn.disabled = true;
   try {
-    const result = await window.authipocket.importQrImage();
-    if (!result.canceled) {
-      render(result.status);
-      refreshCards();
-      backupMessage('', `Imported ${result.added} account(s), skipped ${result.skipped}. QR image-ta ekhon delete kore dao.`);
-    }
+    handleImportResult(
+      await window.authipocket.importQrImage(),
+      ' Please delete the QR image now.',
+    );
   } catch (err) {
     backupMessage(cleanError(err), '');
   } finally {
@@ -451,32 +467,45 @@ importQrBtn.addEventListener('click', async () => {
   }
 });
 
-exportBackupBtn.addEventListener('click', async () => {
+importLinkBtn.addEventListener('click', async () => {
   backupMessage('', '');
+  if (!importLinkInput.value.trim()) {
+    backupMessage('Paste an export link first.', '');
+    return;
+  }
+  importLinkBtn.disabled = true;
   try {
-    const result = await window.authipocket.exportBackup(backupPassword.value);
-    if (!result.canceled) {
-      backupPassword.value = '';
-      backupMessage('', `Backup saved (${result.accountCount} account). Password-ta mone rekho.`);
-    }
+    const result = await window.authipocket.importLink(importLinkInput.value);
+    handleImportResult(result);
+    if (!result.needsPassword && !result.canceled) importLinkInput.value = '';
   } catch (err) {
     backupMessage(cleanError(err), '');
+  } finally {
+    importLinkBtn.disabled = false;
   }
 });
 
-importBackupBtn.addEventListener('click', async () => {
+document.getElementById('importPasswordBtn').addEventListener('click', async () => {
   backupMessage('', '');
   try {
-    const result = await window.authipocket.importBackup(backupPassword.value);
-    if (!result.canceled) {
-      backupPassword.value = '';
-      render(result.status);
-      refreshCards();
-      backupMessage('', `Imported ${result.added} account(s), skipped ${result.skipped}.`);
-    }
+    handleImportResult(
+      await window.authipocket.importPendingPassword(importPassword.value),
+      ' Please delete the QR image now.',
+    );
+    importLinkInput.value = '';
   } catch (err) {
     backupMessage(cleanError(err), '');
+    importPassword.focus();
   }
+});
+importPassword.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('importPasswordBtn').click();
+});
+document.getElementById('importPasswordCancel').addEventListener('click', async () => {
+  await window.authipocket.cancelPendingImport();
+  importPasswordWrap.hidden = true;
+  importPassword.value = '';
+  backupMessage('', '');
 });
 
 backupFolderBtn.addEventListener('click', async () => {
@@ -484,10 +513,118 @@ backupFolderBtn.addEventListener('click', async () => {
   try {
     const result = await window.authipocket.chooseBackupFolder();
     render(result.status);
-    if (!result.canceled) backupMessage('', 'Auto backup folder set hoyeche.');
+    if (!result.canceled) {
+      backupMessage('', `Auto backup folder set: ${result.status.backupFolder}`);
+    }
   } catch (err) {
     backupMessage(cleanError(err), '');
   }
+});
+
+// Export: checklist + select all + optional password -> one QR + link
+const exportModal = document.getElementById('exportModal');
+const exportList = document.getElementById('exportList');
+const exportSelectAll = document.getElementById('exportSelectAll');
+const exportPassword = document.getElementById('exportPassword');
+const exportError = document.getElementById('exportError');
+const exportResult = document.getElementById('exportResult');
+
+function exportCheckboxes() {
+  return [...exportList.querySelectorAll('input[type="checkbox"]')];
+}
+function syncSelectAll() {
+  const boxes = exportCheckboxes();
+  const checked = boxes.filter((b) => b.checked).length;
+  exportSelectAll.checked = boxes.length > 0 && checked === boxes.length;
+  exportSelectAll.indeterminate = checked > 0 && checked < boxes.length;
+}
+exportSelectAll.addEventListener('change', () => {
+  for (const box of exportCheckboxes()) box.checked = exportSelectAll.checked;
+  syncSelectAll();
+});
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  exportError.textContent = '';
+  exportResult.hidden = true;
+  exportPassword.value = '';
+  document.getElementById('exportQrBox').innerHTML = '';
+  document.getElementById('exportLink').value = '';
+  exportList.replaceChildren();
+  try {
+    const accounts = await window.authipocket.listAccounts();
+    if (accounts.length === 0) {
+      exportError.textContent = 'No accounts to export yet.';
+    }
+    for (const a of accounts) {
+      const label = document.createElement('label');
+      label.className = 'export-item';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      box.value = a.id;
+      box.addEventListener('change', syncSelectAll);
+      const who = document.createElement('span');
+      who.className = 'who';
+      const issuer = document.createElement('strong');
+      issuer.textContent = a.issuer;
+      const account = document.createElement('span');
+      account.textContent = a.account;
+      who.append(issuer, account);
+      label.append(box, who);
+      exportList.append(label);
+    }
+    syncSelectAll();
+    exportModal.hidden = false;
+  } catch (err) {
+    backupMessage(cleanError(err), '');
+  }
+});
+
+document.getElementById('exportCreateBtn').addEventListener('click', async () => {
+  exportError.textContent = '';
+  const ids = exportCheckboxes().filter((b) => b.checked).map((b) => b.value);
+  if (ids.length === 0) {
+    exportError.textContent = 'Select at least one account.';
+    return;
+  }
+  try {
+    const result = await window.authipocket.createExport(ids, exportPassword.value);
+    exportResult.hidden = false;
+    document.getElementById('exportLink').value = result.link;
+    const qrBox = document.getElementById('exportQrBox');
+    const qrNote = document.getElementById('exportQrNote');
+    try {
+      const qr = qrcode(0, 'L');
+      qr.addData(result.link);
+      qr.make();
+      qrBox.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 12, scalable: true });
+      qrBox.hidden = false;
+      qrNote.textContent = result.protected
+        ? `One QR for ${result.accountCount} account(s), protected by your password. Scan it with Authipocket's Import, or copy the link below.`
+        : `One QR for ${result.accountCount} account(s). Scan it with Authipocket's Import, or copy the link below.`;
+    } catch {
+      qrBox.innerHTML = '';
+      qrBox.hidden = true;
+      qrNote.textContent = `Too many accounts (${result.accountCount}) to fit in one QR code. Use the export link below instead, or export fewer accounts.`;
+    }
+  } catch (err) {
+    exportError.textContent = cleanError(err);
+  }
+});
+
+document.getElementById('exportCopyBtn').addEventListener('click', async () => {
+  const link = document.getElementById('exportLink').value;
+  if (!link) return;
+  await window.authipocket.copyText(link);
+  showToast('Export link copied');
+});
+
+document.getElementById('exportClose').addEventListener('click', () => {
+  exportModal.hidden = true;
+  exportPassword.value = '';
+  document.getElementById('exportQrBox').innerHTML = '';
+  document.getElementById('exportLink').value = '';
+  exportResult.hidden = true;
 });
 
 // --- Step 6: settings, auto-lock activity, change password ---
@@ -523,7 +660,7 @@ changePasswordBtn.addEventListener('click', async () => {
   try {
     render(await window.authipocket.changePassword(settingsPassword.value, newPassword.value));
     newPassword.value = '';
-    settingsOk.textContent = 'Master password bodle geche.';
+    settingsOk.textContent = 'Master password changed.';
   } catch (err) {
     settingsError.textContent = cleanError(err);
   }
@@ -547,24 +684,28 @@ const closeToTrayBox = document.getElementById('closeToTray');
 const startWithWindowsBox = document.getElementById('startWithWindows');
 closeToTrayBox.addEventListener('change', async () => {
   render(await window.authipocket.updateAppSettings({ closeToTray: closeToTrayBox.checked }));
-  showToast(closeToTrayBox.checked ? 'Close korle tray-te thakbe' : 'Close korle app bondho hobe');
+  showToast(closeToTrayBox.checked ? 'The app will keep running in the system tray' : 'The app will close completely');
 });
 startWithWindowsBox.addEventListener('change', async () => {
   render(await window.authipocket.updateAppSettings({ startWithWindows: startWithWindowsBox.checked }));
-  showToast(startWithWindowsBox.checked ? 'Windows shuru hole app chalu hobe' : 'Auto start bondho');
+  showToast(startWithWindowsBox.checked ? 'The app will start with Windows' : 'Auto-start turned off');
+});
+const screenshotProtectionBox = document.getElementById('screenshotProtection');
+screenshotProtectionBox.addEventListener('change', async () => {
+  render(await window.authipocket.updateAppSettings({ screenshotProtection: screenshotProtectionBox.checked }));
+  showToast(screenshotProtectionBox.checked ? 'Screenshot protection turned on' : 'Screenshot protection turned off');
 });
 
-// --- Phase 2 Step 3: onno app theke import ---
+// --- Import from other app / old backup file ---
 document.getElementById('importOtherBtn').addEventListener('click', async () => {
-  backupError.textContent = '';
-  backupOk.textContent = '';
+  backupMessage('', '');
   try {
-    const result = await window.authipocket.importOtherApp();
-    if (result.canceled) return;
-    backupOk.textContent = `${result.added} account jog holo, ${result.skipped} duplicate bad. Ebar export file-ta delete kore dao.`;
-    refresh();
+    handleImportResult(
+      await window.authipocket.importOtherApp(),
+      ' Please delete the export file now.',
+    );
   } catch (err) {
-    backupError.textContent = cleanError(err);
+    backupMessage(cleanError(err), '');
   }
 });
 
@@ -575,14 +716,14 @@ document.getElementById('setPinBtn').addEventListener('click', async () => {
   try {
     render(await window.authipocket.setPin(settingsPassword.value, document.getElementById('quickPin').value));
     document.getElementById('quickPin').value = '';
-    settingsOk.textContent = 'Quick unlock PIN set hoyeche. Ebar Lock now diye PIN test koro.';
+    settingsOk.textContent = 'Quick-unlock PIN is set. Use Lock now to test it.';
   } catch (err) {
     settingsError.textContent = cleanError(err);
   }
 });
 document.getElementById('removePinBtn').addEventListener('click', async () => {
   render(await window.authipocket.removePin());
-  settingsOk.textContent = 'Quick unlock PIN muche geche.';
+  settingsOk.textContent = 'Quick unlock PIN removed.';
 });
 document.getElementById('unlockPinBtn').addEventListener('click', async () => {
   unlockError.textContent = '';
@@ -619,7 +760,7 @@ document.querySelectorAll('input[type="password"]').forEach((input) => {
   eye.type = 'button';
   eye.className = 'eye-btn';
   eye.textContent = 'Show';
-  eye.setAttribute('aria-label', 'Password dekhao ba lukao');
+  eye.setAttribute('aria-label', 'Show or hide password');
   eye.addEventListener('click', () => {
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
