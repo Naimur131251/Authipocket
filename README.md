@@ -9,7 +9,7 @@
   [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078D6)](#download--installation)
   [![Offline](https://img.shields.io/badge/offline-100%25-green)](#security--privacy)
-  [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F67%20clean-brightgreen)](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0)
+  [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F65%20clean-brightgreen)](https://www.virustotal.com/gui/file/da884689523f414d4e186b72fb807e6c6c96599f068466f85002ff8ca94dee76)
 
   <br />
 
@@ -54,7 +54,7 @@ When you enable two-factor authentication (2FA) on a website, it asks for a 6-di
 
 Don't take our word for it — verify before you install:
 
-* **VirusTotal scan (0/67 clean):** The v1.2.0 installer was scanned by 67 antivirus engines — including Microsoft, Kaspersky, Avast, and BitDefender — and **none of them flagged it**: [View the full VirusTotal report for v1.2.0](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0) (a fresh scan of the v1.4.0 installer will be linked here after release — you can scan your download yourself below)
+* **VirusTotal scan (0/65 clean):** The v1.4.0 installer was scanned by 65 antivirus engines — including Microsoft, Kaspersky, Avast, and BitDefender — and **none of them flagged it**: [View the full VirusTotal report for v1.4.0](https://www.virustotal.com/gui/file/da884689523f414d4e186b72fb807e6c6c96599f068466f85002ff8ca94dee76)
 
 * **Scan it again yourself:** Go to [virustotal.com](https://www.virustotal.com), upload the downloaded `.exe`, and see the result with your own eyes. Or right-click the file → **Scan with Microsoft Defender**.
 * **Check the file hash:** Every release file shows its SHA-256 hash on the release page. Compare it with your downloaded file in PowerShell:
@@ -145,7 +145,7 @@ Click <b>Forgot password?</b> on the lock screen and enter the <b>recovery key</
 <details>
 <summary><b>Why does Windows SmartScreen show a warning?</b></summary>
 <br />
-Code-signing certificates are expensive for free, open-source indie projects. Because the executable isn't signed yet, Windows shows a standard precaution for apps it doesn't recognize — it does not mean the file is harmful. Click <b>More info → Run anyway</b> to install. Still unsure? The v1.2.0 installer scored <b>0/67 clean on VirusTotal</b> (<a href="https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0">see the report</a>), and you can re-scan the file yourself or read the full source code in this repository.
+Code-signing certificates are expensive for free, open-source indie projects. Because the executable isn't signed yet, Windows shows a standard precaution for apps it doesn't recognize — it does not mean the file is harmful. Click <b>More info → Run anyway</b> to install. Still unsure? The v1.4.0 installer scored <b>0/65 clean on VirusTotal</b> (<a href="https://www.virustotal.com/gui/file/da884689523f414d4e186b72fb807e6c6c96599f068466f85002ff8ca94dee76">see the report</a>), and you can re-scan the file yourself or read the full source code in this repository.
 </details>
 
 <details>
