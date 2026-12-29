@@ -16,6 +16,7 @@ const settingsError = document.getElementById('settingsError');
 const settingsOk = document.getElementById('settingsOk');
 
 let protectionMode = 'device';
+let guestMode = false;
 
 function cleanError(err) {
   return String(err.message || err).replace(/^Error invoking remote method '[^']+': Error: /, '');
@@ -23,8 +24,22 @@ function cleanError(err) {
 
 function render(status) {
   protectionMode = status.protectionMode;
+  guestMode = Boolean(status.guestMode);
   lockView.hidden = !status.locked;
   homeView.hidden = status.locked;
+  // Guest mode: banner, sidebar state, ar vault-e lekha jay emon
+  // page/button bondho. Shudhu Accounts + Import khola thake.
+  document.getElementById('guestBanner').hidden = !guestMode;
+  document.getElementById('vaultState').textContent = guestMode
+    ? '● Guest mode' : '● Vault open';
+  document.getElementById('guestToggleBtn').textContent = guestMode
+    ? 'Exit Guest mode' : 'Start Guest mode';
+  for (const id of ['exportCard', 'exportTitle', 'exportBtn', 'backupFolderBtn', 'backupFolderInfo', 'importOtherWrap', 'importOtherBtn']) {
+    document.getElementById(id).hidden = guestMode;
+  }
+  document.querySelectorAll('.nav-item').forEach((item) => {
+    item.disabled = guestMode && !['accounts', 'import'].includes(item.dataset.tab);
+  });
   unlockPassword.value = '';
   settingsPassword.value = '';
   settingsConfirm.value = '';
@@ -37,12 +52,14 @@ function render(status) {
     unlockPassword.focus();
     return;
   }
-  accountInfo.textContent = status.trashCount > 0
-    ? `Accounts: ${status.accountCount} · Trash: ${status.trashCount}`
-    : `Accounts: ${status.accountCount}`;
+  accountInfo.textContent = guestMode
+    ? `Guest accounts: ${status.guestAccountCount} · Nothing saved`
+    : status.trashCount > 0
+      ? `Accounts: ${status.accountCount} · Trash: ${status.trashCount}`
+      : `Accounts: ${status.accountCount}`;
   const trashBadge = document.getElementById('trashCount');
   if (trashBadge) {
-    trashBadge.hidden = !(status.trashCount > 0);
+    trashBadge.hidden = guestMode || !(status.trashCount > 0);
     trashBadge.textContent = status.trashCount > 0 ? String(status.trashCount) : '';
   }
   const folderInfo = document.getElementById('backupFolderInfo');
@@ -51,7 +68,7 @@ function render(status) {
       ? `Auto backup folder: ${status.backupFolder}`
       : 'No auto-backup folder selected.';
   }
-  if (typeof status.hideCodes === 'boolean' && typeof codesHidden !== 'undefined') {
+  if (!guestMode && typeof status.hideCodes === 'boolean' && typeof codesHidden !== 'undefined') {
     codesHidden = status.hideCodes;
     const hb = document.getElementById('hideBtn');
     if (hb) hb.textContent = codesHidden ? 'Show codes' : 'Hide codes';
@@ -148,6 +165,27 @@ toggleLockBtn.addEventListener('click', async () => {
 
 lockNowBtn.addEventListener('click', async () => {
   render(await window.authipocket.lockVault());
+});
+
+// --- Guest mode: onner PC-te code, kichu save na kore ---
+async function startGuest() {
+  render(await window.authipocket.enterGuest());
+  activeSection = 'All';
+  showTab('import');
+  refreshCards();
+  showToast('Guest mode on — import your export QR or link');
+}
+async function exitGuest() {
+  render(await window.authipocket.exitGuest());
+  activeSection = 'All';
+  showTab('accounts');
+  refreshCards();
+  showToast('Guest mode off — guest accounts deleted');
+}
+document.getElementById('guestStartLockBtn').addEventListener('click', startGuest);
+document.getElementById('guestExitBtn').addEventListener('click', exitGuest);
+document.getElementById('guestToggleBtn').addEventListener('click', () => {
+  if (guestMode) exitGuest(); else startGuest();
 });
 
 // --- Recovery key ("Forgot password") ---
@@ -381,7 +419,9 @@ async function refreshCards() {
       ? sectionAccounts.filter((a) => `${a.issuer} ${a.account} ${a.group || ''}`.toLowerCase().includes(query))
       : sectionAccounts;
     emptyInfo.hidden = all.length > 0;
-    emptyInfo.textContent = 'No accounts yet. Add an account to see its code here.';
+    emptyInfo.textContent = guestMode
+      ? 'No guest accounts yet. Import your export QR or link from Import & backup.'
+      : 'No accounts yet. Add an account to see its code here.';
     if (all.length > 0 && accounts.length === 0) {
       emptyInfo.hidden = false;
       emptyInfo.textContent = activeSection === 'Recent' ? 'No codes copied yet. Copied codes will appear here.' : 'Nothing found in this section.';
@@ -390,7 +430,7 @@ async function refreshCards() {
     for (const a of accounts) {
       const card = document.createElement('div');
       card.className = 'card';
-      card.draggable = activeSection === 'All' && !query;
+      card.draggable = !guestMode && activeSection === 'All' && !query;
       card.dataset.id = a.id;
       card.addEventListener('dragstart', (event) => {
         event.dataTransfer.setData('text/plain', a.id);
@@ -451,7 +491,9 @@ async function refreshCards() {
         render(await window.authipocket.setAccountMeta(a.id, { favorite: !a.favorite }));
         refreshCards();
       });
-      head.append(avatar, titles, star);
+      // Guest card read-only: star/edit/delete nai, shudhu code copy.
+      if (guestMode) head.append(avatar, titles);
+      else head.append(avatar, titles, star);
       const code = document.createElement('div');
       code.className = codesHidden ? 'code hidden-code' : 'code';
       code.title = 'Click to copy';
@@ -506,7 +548,7 @@ async function refreshCards() {
         refreshCards();
         showToast(`Moved ${a.issuer} to Trash`);
       });
-      actions.append(edit, del);
+      if (!guestMode) actions.append(edit, del);
       meta.append(next, actions);
       const bar = document.createElement('div');
       bar.className = 'bar';
@@ -527,7 +569,8 @@ searchInput.addEventListener('input', refreshCards);
 hideBtn.addEventListener('click', async () => {
   codesHidden = !codesHidden;
   hideBtn.textContent = codesHidden ? 'Show codes' : 'Hide codes';
-  render(await window.authipocket.setHideCodes(codesHidden));
+  // Guest mode-e hide obostha save hoy na, shudhu screen-e thake.
+  if (!guestMode) render(await window.authipocket.setHideCodes(codesHidden));
   refreshCards();
 });
 
@@ -551,7 +594,11 @@ document.addEventListener('keydown', (event) => {
   if (!event.ctrlKey) return;
   const key = event.key.toLowerCase();
   if (key === 'k') { event.preventDefault(); searchInput.focus(); }
-  if (key === 'n') { event.preventDefault(); showTab('add'); addIssuer.focus(); }
+  if (key === 'n' && !guestMode) { event.preventDefault(); showTab('add'); addIssuer.focus(); }
+  if (key === 'l' && guestMode && !homeView.hidden) {
+    event.preventDefault();
+    exitGuest();
+  }
   if (key === 'l' && protectionMode === 'password' && !homeView.hidden) {
     event.preventDefault();
     lockNowBtn.click();
@@ -615,6 +662,7 @@ function handleImportResult(result, doneNote) {
   importPassword.value = '';
   if (result.status) render(result.status);
   refreshCards();
+  if (guestMode) showTab('accounts');
   backupMessage('', `Imported ${result.added} account(s), skipped ${result.skipped}.${doneNote || ''}`);
 }
 
@@ -960,6 +1008,7 @@ function applyTheme(theme) {
 applyTheme(localStorage.getItem('authipocket-theme') || localStorage.getItem('nguard-theme') || 'dark');
 
 themeSelect.addEventListener('change', async () => {
+  if (guestMode) return; // guest mode-e kichu save hoy na
   applyTheme(themeSelect.value);
   render(await window.authipocket.updateSettings({ theme: themeSelect.value }));
 });
@@ -995,7 +1044,11 @@ for (const eventName of ['mousedown', 'keydown']) {
   });
 }
 
-window.authipocket.onLocked(() => refresh());
+window.authipocket.onLocked(async () => {
+  await refresh();
+  if (!guestMode) showTab('accounts');
+  refreshCards();
+});
 
 // --- Phase 2 Step 2: tray + start with Windows ---
 const closeToTrayBox = document.getElementById('closeToTray');
@@ -1057,6 +1110,8 @@ document.getElementById('unlockPinBtn').addEventListener('click', async () => {
 
 // --- Phase 3 Step 1: sidebar tab navigation ---
 function showTab(name) {
+  // Guest mode-e shudhu Accounts + Import & backup.
+  if (guestMode && !['accounts', 'import'].includes(name)) name = 'accounts';
   document.querySelectorAll('.nav-item').forEach((item) => {
     item.classList.toggle('active', item.dataset.tab === name);
   });

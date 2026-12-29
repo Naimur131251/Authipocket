@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('authipocket', {
   vaultStatus: () => ipcRenderer.invoke('vault:status'),
+  enterGuest: () => ipcRenderer.invoke('guest:enter'),
+  exitGuest: () => ipcRenderer.invoke('guest:exit'),
   unlockVault: (password) => ipcRenderer.invoke('vault:unlock', password),
   lockVault: () => ipcRenderer.invoke('vault:lock'),
   enablePassword: (password) => ipcRenderer.invoke('vault:enablePassword', password),

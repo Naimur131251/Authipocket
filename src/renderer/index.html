@@ -36,6 +36,8 @@
           <button id="unlockPinBtn" type="button" class="secondary">Unlock with PIN</button>
         </div>
         <p id="unlockError" class="error" aria-live="polite"></p>
+        <button id="guestStartLockBtn" type="button" class="secondary">Use Guest mode</button>
+        <p class="note">On someone else's PC? Guest mode shows your codes without saving anything. Closing the app deletes them.</p>
       </div>
     </section>
 
@@ -57,13 +59,17 @@
           <button type="button" class="nav-item" data-tab="trash" title="Trash"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></svg></span>Trash<span id="trashCount" class="nav-badge" hidden></span></button>
         </nav>
         <div class="sidebar-foot">
-          <p class="ok">● Vault open</p>
+          <p id="vaultState" class="ok">● Vault open</p>
           <p id="accountInfo" class="sub"></p>
           <p class="note">Offline · No account · No tracker</p>
         </div>
       </aside>
 
       <div class="content">
+        <div id="guestBanner" class="guest-banner" hidden>
+          <span><strong>Guest mode</strong> — nothing is saved. Closing the app deletes these accounts.</span>
+          <button id="guestExitBtn" type="button" class="secondary small">Exit Guest mode</button>
+        </div>
         <header class="topbar">
           <div class="toolbar">
             <input id="search" type="text" placeholder="Search account... (Ctrl+K)" />
@@ -98,31 +104,83 @@
         <button id="addLinkBtn" type="button" class="secondary">Add from link</button>
         <p id="addError" class="error" aria-live="polite"></p>
       </div></div>
-        <div class="tab-page" data-page="import">      <div class="settings">
-        <h2>Import</h2>
-        <button id="importQrBtn" type="button">Import QR image</button>
-        <label>Or paste an export link
-          <input id="importLink" type="text" placeholder="authipocket://export?d=..." autocomplete="off" />
-        </label>
-        <button id="importLinkBtn" type="button" class="secondary">Import from link</button>
-        <div id="importPasswordWrap" class="import-password" hidden>
-          <label>Export password
-            <input id="importPassword" type="password" autocomplete="off" />
-          </label>
-          <div class="row">
-            <button id="importPasswordBtn" type="button">Unlock &amp; import</button>
-            <button id="importPasswordCancel" type="button" class="secondary">Cancel</button>
+        <div class="tab-page" data-page="import">
+          <div class="import-grid">
+            <section class="panel-card import-card">
+              <div class="panel-head">
+                <span class="panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg></span>
+                <div>
+                  <h2>Import accounts</h2>
+                  <p class="note">Bring accounts in from a QR image, an export link, or another authenticator app.</p>
+                </div>
+              </div>
+              <div class="option-row">
+                <div class="option-text">
+                  <strong>QR image</strong>
+                  <span>Authipocket export, Google Authenticator export, or a single-account QR.</span>
+                </div>
+                <button id="importQrBtn" type="button">Import QR image</button>
+              </div>
+              <div class="or-divider"><span>or</span></div>
+              <div class="link-import">
+                <label for="importLink">Export link</label>
+                <div class="link-row">
+                  <input id="importLink" type="text" placeholder="authipocket://export?d=..." autocomplete="off" />
+                  <button id="importLinkBtn" type="button" class="secondary">Import from link</button>
+                </div>
+              </div>
+              <div id="importPasswordWrap" class="import-password" hidden>
+                <label>Export password
+                  <input id="importPassword" type="password" autocomplete="off" />
+                </label>
+                <div class="row">
+                  <button id="importPasswordBtn" type="button">Unlock &amp; import</button>
+                  <button id="importPasswordCancel" type="button" class="secondary">Cancel</button>
+                </div>
+              </div>
+              <div id="importOtherWrap" class="option-row">
+                <div class="option-text">
+                  <strong>Other authenticator app</strong>
+                  <span>2FAS, Aegis, Bitwarden, Ente, or LastPass export file.</span>
+                </div>
+                <button id="importOtherBtn" type="button" class="secondary">Import from other app</button>
+              </div>
+              <p class="note import-note">After importing, delete the QR image from your phone and PC — it contains your secrets. Never share it.</p>
+            </section>
+            <div class="import-side">
+              <section class="panel-card">
+                <div class="panel-head">
+                  <span class="panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
+                  <div>
+                    <h2>Guest mode</h2>
+                    <p class="note">Using someone else's PC? Start Guest mode first, then import your export QR or link. Accounts stay in memory only — nothing is saved to this PC, and closing the app deletes them.</p>
+                  </div>
+                </div>
+                <button id="guestToggleBtn" type="button" class="secondary panel-btn">Start Guest mode</button>
+              </section>
+              <section id="exportCard" class="panel-card">
+                <div class="panel-head">
+                  <span class="panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 19h16"/></svg></span>
+                  <div>
+                    <h2 id="exportTitle">Export &amp; backup</h2>
+                    <p class="note">Export selected accounts as one QR code or a copyable link, with an optional password.</p>
+                  </div>
+                </div>
+                <button id="exportBtn" type="button" class="panel-btn">Export accounts</button>
+                <div class="backup-folder">
+                  <div class="option-text">
+                    <strong>Auto backup folder</strong>
+                    <span>A copy of your encrypted vault is saved there on every change.</span>
+                  </div>
+                  <p id="backupFolderInfo" class="folder-path"></p>
+                  <button id="backupFolderBtn" type="button" class="secondary panel-btn">Choose auto backup folder</button>
+                </div>
+              </section>
+            </div>
           </div>
+          <p id="backupError" class="error import-message" aria-live="polite"></p>
+          <p id="backupOk" class="ok-small import-message" aria-live="polite"></p>
         </div>
-        <button id="importOtherBtn" type="button" class="secondary">Import from other app (2FAS/Aegis/Bitwarden/Ente/LastPass)</button>
-        <p class="note">Import an Authipocket export QR/link, a Google Authenticator export QR, or a single-account QR image. After importing, delete the QR image from your phone and PC — it contains your secrets. Never share it.</p>
-        <h2 class="section-title">Export &amp; backup</h2>
-        <button id="exportBtn" type="button">Export accounts</button>
-        <button id="backupFolderBtn" type="button" class="secondary">Choose auto backup folder</button>
-        <p id="backupFolderInfo" class="folder-path"></p>
-        <p id="backupError" class="error" aria-live="polite"></p>
-        <p id="backupOk" class="ok-small" aria-live="polite"></p>
-      </div></div>
         <div class="tab-page" data-page="trash">      <div class="settings trash-panel">
         <h2>Trash</h2>
         <p class="note">Deleted accounts stay here for 30 days, then they are permanently deleted. Restore an account to use its codes again.</p>
@@ -187,7 +245,7 @@
         <label class="check"><input id="closeToTray" type="checkbox" /> Keep running in the system tray when closed</label>
         <label class="check"><input id="startWithWindows" type="checkbox" /> Start with Windows</label>
         <label class="check"><input id="screenshotProtection" type="checkbox" /> Screenshot protection (window appears black in screenshots and screen recordings)</label>
-        <!-- <p class="note">Authipocket v1.2.0 · Offline · Offline, no account, no tracker</p> -->
+        <p class="note">Authipocket v1.2.0 · Offline, no account, no tracker</p>
       </div></div>
       </div>
     </section>

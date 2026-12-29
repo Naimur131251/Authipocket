@@ -26,6 +26,10 @@ const {
   ensureTrash, purgeExpiredTrash, moveToTrash,
   restoreFromTrash, deleteFromTrash, listTrash,
 } = require('./core/trash');
+const {
+  createGuestStore, isGuestActive, enterGuest, exitGuest,
+  addGuestAccounts, findGuestAccount, listGuestAccounts,
+} = require('./core/guest');
 const crypto = require('node:crypto');
 
 // Internal name + data folder puronotai thakbe: Windows safeStorage
@@ -44,6 +48,9 @@ let mustResetPassword = false; // recovery key diye khulle notun password ditei 
 let lastActivity = Date.now();
 let tray = null;
 let isQuitting = false;
+// Guest mode: account shudhu memory-te, vault/disk-e kokhono jay na.
+const guestStore = createGuestStore();
+let guestCopiedCode = null;
 let appSettings = { closeToTray: true, startWithWindows: false, screenshotProtection: true };
 
 // Rename migration: purono "NGuard Authenticator" folder theke data copy.
@@ -70,10 +77,32 @@ function vaultPath() {
   return path.join(app.getPath('userData'), 'vault.json');
 }
 
+// Guest mode-e thakle vault-e lekha ba vault bodlano jay emon kaj bondho.
+function assertNotGuest() {
+  if (isGuestActive(guestStore)) {
+    throw new Error('Not available in Guest mode. Exit Guest mode first.');
+  }
+}
+
+// Guest account memory theke muche dao; copy kora code clipboard-e
+// thakle setao muche dao. Pending import-o batil.
+function wipeGuestMode() {
+  exitGuest(guestStore);
+  pendingImport = null;
+  if (guestCopiedCode && clipboard.readText() === guestCopiedCode) clipboard.clear();
+  guestCopiedCode = null;
+}
+
 function status() {
+  const guest = isGuestActive(guestStore);
   return {
     exists: fs.existsSync(vaultPath()),
-    locked: vaultData === null,
+    // Guest mode-e vault locked thakleo guest screen khola thake;
+    // vault account guest-er sathe kokhono mishe na.
+    locked: vaultData === null && !guest,
+    vaultLocked: vaultData === null,
+    guestMode: guest,
+    guestAccountCount: guest ? guestStore.accounts.length : 0,
     protectionMode,
     hasRecoveryKey: hasRecoveryKey(currentProtection),
     mustResetPassword,
@@ -258,6 +287,12 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   if (process.argv.includes('--hidden')) mainWindow.hide();
   mainWindow.on('close', (event) => {
+    // Guest mode-e window bondho manei guest account muche jabe,
+    // tray-te lukiye thakleo na.
+    if (isGuestActive(guestStore)) {
+      wipeGuestMode();
+      mainWindow.webContents.send('vault:locked');
+    }
     if (!isQuitting && appSettings.closeToTray) {
       event.preventDefault();
       mainWindow.hide();
@@ -268,7 +303,24 @@ function createWindow() {
 
 ipcMain.handle('vault:status', () => status());
 
+// Guest mode shuru/bondho. Vault locked thakleo guest chalu kora jay —
+// onner PC-te vault na khulei nijer code dekhar jonnoi eta.
+ipcMain.handle('guest:enter', () => {
+  if (mustResetPassword) throw new Error('Set a new master password first.');
+  pendingImport = null;
+  enterGuest(guestStore);
+  guestCopiedCode = null;
+  lastActivity = Date.now();
+  return status();
+});
+
+ipcMain.handle('guest:exit', () => {
+  wipeGuestMode();
+  return status();
+});
+
 ipcMain.handle('vault:unlock', async (_event, password) => {
+  assertNotGuest();
   checkPasswordInput(password);
   try {
     const vault = readVaultObject(vaultPath());
@@ -297,6 +349,8 @@ ipcMain.handle('vault:unlock', async (_event, password) => {
 });
 
 ipcMain.handle('vault:lock', () => {
+  // Lock mane guest account-o muche jabe.
+  if (isGuestActive(guestStore)) wipeGuestMode();
   if (protectionMode === 'password') {
     vaultData = null;
     vaultKey = null;
@@ -309,6 +363,7 @@ ipcMain.handle('vault:lock', () => {
 // password dite hobe (mustResetPassword), ar tokhon notun recovery key-o
 // banano hobe — purono recovery key batil hoye jabe.
 ipcMain.handle('vault:unlockRecovery', async (_event, recoveryKey) => {
+  assertNotGuest();
   try {
     const vault = readVaultObject(vaultPath());
     if (!hasRecoveryKey(vault.protection)) {
@@ -336,6 +391,7 @@ ipcMain.handle('vault:unlockRecovery', async (_event, recoveryKey) => {
 // Recovery diye kholar por notun master password bosao. Sathe notun
 // recovery key banano hoy (puronota batil), quick-unlock PIN-o muche jay.
 ipcMain.handle('vault:resetPasswordAfterRecovery', (_event, newPassword) => {
+  assertNotGuest();
   if (!vaultData || !mustResetPassword) throw new Error('Recovery unlock is not active.');
   checkPasswordInput(newPassword);
   const { protection, recoveryKey } = addRecoveryWrap(
@@ -350,6 +406,7 @@ ipcMain.handle('vault:resetPasswordAfterRecovery', (_event, newPassword) => {
 // Settings: master password lock chalu. Sathe recovery key baniye ekbar
 // dekhano hoy, jate password bhule geleo vault khola jay.
 ipcMain.handle('vault:enablePassword', (_event, password) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   checkPasswordInput(password);
   const { protection, recoveryKey } = addRecoveryWrap(
@@ -362,6 +419,7 @@ ipcMain.handle('vault:enablePassword', (_event, password) => {
 // Settings: recovery key banano / notun kore banano (current password lage).
 // Notun banale purono recovery key batil hoye jay.
 ipcMain.handle('vault:createRecoveryKey', (_event, password) => {
+  assertNotGuest();
   if (!vaultData || protectionMode !== 'password') throw new Error('Turn on App lock first.');
   checkPasswordInput(password);
   const vault = readVaultObject(vaultPath());
@@ -374,6 +432,7 @@ ipcMain.handle('vault:createRecoveryKey', (_event, password) => {
 // Settings: master password lock bondho (age current password jachai).
 // Device mode-e gele recovery wrap-o thake na.
 ipcMain.handle('vault:disablePassword', (_event, password) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   checkPasswordInput(password);
   const vault = readVaultObject(vaultPath());
@@ -384,8 +443,14 @@ ipcMain.handle('vault:disablePassword', (_event, password) => {
 });
 
 
-// Account list: screen shudhu code pay, secret kokhono jay na
+// Account list: screen shudhu code pay, secret kokhono jay na.
+// Guest mode-e shudhu guest account, vault account mishe na.
 ipcMain.handle('accounts:list', () => {
+  if (isGuestActive(guestStore)) {
+    return listGuestAccounts(guestStore, (a) => totp(a.secret, {
+      period: a.period, digits: a.digits, algorithm: a.algorithm,
+    }));
+  }
   if (!vaultData) throw new Error('Vault is locked.');
   const items = vaultData.settings?.sortAccounts === 'name'
     ? [...vaultData.accounts].sort((x, y) => x.issuer.localeCompare(y.issuer))
@@ -405,6 +470,7 @@ ipcMain.handle('accounts:list', () => {
 });
 
 ipcMain.handle('accounts:add', (_event, input) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const clean = validateAccountInput(input);
   const duplicate = vaultData.accounts.some(
@@ -423,6 +489,7 @@ ipcMain.handle('accounts:add', (_event, input) => {
 
 // Delete mane trash-e pathano: 30 din thakbe, tarpor permanent delete.
 ipcMain.handle('accounts:delete', (_event, id) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   if (!moveToTrash(vaultData, id)) throw new Error('Account not found.');
   saveAccounts();
@@ -431,12 +498,14 @@ ipcMain.handle('accounts:delete', (_event, id) => {
 
 // Trash list: dekhte gelei 30 din par howa-gulo age permanent delete hoy.
 ipcMain.handle('trash:list', () => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   if (prepareVaultData()) saveAccounts();
   return listTrash(vaultData);
 });
 
 ipcMain.handle('trash:restore', (_event, ids) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const result = restoreFromTrash(vaultData, ids);
   if (result.restored > 0) saveAccounts();
@@ -444,6 +513,7 @@ ipcMain.handle('trash:restore', (_event, ids) => {
 });
 
 ipcMain.handle('trash:delete', (_event, ids) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const deleted = deleteFromTrash(vaultData, ids);
   if (deleted > 0) saveAccounts();
@@ -452,6 +522,7 @@ ipcMain.handle('trash:delete', (_event, ids) => {
 
 
 ipcMain.handle('accounts:addLink', (_event, link) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const clean = parseOtpauthLink(link);
   const duplicate = vaultData.accounts.some(
@@ -466,6 +537,7 @@ ipcMain.handle('accounts:addLink', (_event, link) => {
 });
 
 ipcMain.handle('accounts:update', (_event, id, issuer, account, group) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const item = vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
@@ -481,6 +553,7 @@ ipcMain.handle('accounts:update', (_event, id, issuer, account, group) => {
 
 
 ipcMain.handle('accounts:meta', (_event, id, patch) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const item = vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
@@ -491,6 +564,7 @@ ipcMain.handle('accounts:meta', (_event, id, patch) => {
 
 
 ipcMain.handle('accounts:setIcon', async (_event, id) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const item = vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
@@ -511,6 +585,7 @@ ipcMain.handle('accounts:setIcon', async (_event, id) => {
 });
 
 ipcMain.handle('accounts:clearIcon', (_event, id) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const item = vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
@@ -521,6 +596,7 @@ ipcMain.handle('accounts:clearIcon', (_event, id) => {
 
 
 ipcMain.handle('accounts:reorder', (_event, ids) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const byId = new Map(vaultData.accounts.map((a) => [a.id, a]));
   const ordered = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean);
@@ -535,15 +611,20 @@ ipcMain.handle('accounts:reorder', (_event, ids) => {
 
 let clipboardTimer = null;
 ipcMain.handle('accounts:copy', (_event, id) => {
-  if (!vaultData) throw new Error('Vault is locked.');
-  const item = vaultData.accounts.find((a) => a.id === id);
+  const guest = isGuestActive(guestStore);
+  if (!guest && !vaultData) throw new Error('Vault is locked.');
+  const item = guest
+    ? findGuestAccount(guestStore, id)
+    : vaultData.accounts.find((a) => a.id === id);
   if (!item) throw new Error('Account not found.');
   const { code } = totp(item.secret, {
     period: item.period, digits: item.digits, algorithm: item.algorithm,
   });
   clipboard.writeText(code);
   item.lastUsedAt = new Date().toISOString();
-  saveAccounts();
+  // Guest copy-te kichu save hoy na; shudhu clipboard auto-clear thake.
+  if (guest) guestCopiedCode = code;
+  else saveAccounts();
   clearTimeout(clipboardTimer);
   clipboardTimer = setTimeout(() => {
     if (clipboard.readText() === code) clipboard.clear();
@@ -552,6 +633,7 @@ ipcMain.handle('accounts:copy', (_event, id) => {
 });
 
 ipcMain.handle('settings:setHideCodes', (_event, hide) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   vaultData.settings = { ...vaultData.settings, hideCodes: Boolean(hide), uiV2: true };
   saveAccounts();
@@ -563,6 +645,14 @@ ipcMain.handle('settings:setHideCodes', (_event, hide) => {
 // Password-protected export/backup hole pendingImport-e rekhe password chai.
 let pendingImport = null; // { kind: 'export', text } | { kind: 'backup', backup }
 
+// Import kothay jabe: guest mode-e memory-te, nahole vault-e.
+function mergeImported(incoming) {
+  if (isGuestActive(guestStore)) {
+    return addGuestAccounts(guestStore, incoming, () => crypto.randomUUID());
+  }
+  return mergeAccounts(incoming);
+}
+
 function importFromText(text, password) {
   const trimmed = String(text || '').trim();
   if (isExportLink(trimmed)) {
@@ -572,25 +662,25 @@ function importFromText(text, password) {
       return { needsPassword: true };
     }
     pendingImport = null;
-    const result = mergeAccounts(parsed.accounts);
+    const result = mergeImported(parsed.accounts);
     result.skipped += parsed.skipped;
     return { ...result, status: status() };
   }
   if (trimmed.startsWith('otpauth-migration://')) {
     const parsed = parseMigrationLink(trimmed);
-    const result = mergeAccounts(parsed.accounts);
+    const result = mergeImported(parsed.accounts);
     result.skipped += parsed.skipped;
     return { ...result, status: status() };
   }
   if (trimmed.startsWith('otpauth://')) {
-    const result = mergeAccounts([parseOtpauthLink(trimmed)]);
+    const result = mergeImported([parseOtpauthLink(trimmed)]);
     return { ...result, status: status() };
   }
   throw new Error('Paste an Authipocket export link or an otpauth link.');
 }
 
 ipcMain.handle('import:qrImage', async () => {
-  if (!vaultData) throw new Error('Vault is locked.');
+  if (!isGuestActive(guestStore) && !vaultData) throw new Error('Vault is locked.');
   const picked = await dialog.showOpenDialog(mainWindow, {
     title: 'Choose QR image',
     filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }],
@@ -605,17 +695,18 @@ ipcMain.handle('import:qrImage', async () => {
 });
 
 ipcMain.handle('import:link', (_event, text) => {
-  if (!vaultData) throw new Error('Vault is locked.');
+  if (!isGuestActive(guestStore) && !vaultData) throw new Error('Vault is locked.');
   return importFromText(text);
 });
 
 // Password-protected import-er password ashle ekhane complete hoy.
 ipcMain.handle('import:pendingPassword', (_event, password) => {
-  if (!vaultData) throw new Error('Vault is locked.');
+  if (!isGuestActive(guestStore) && !vaultData) throw new Error('Vault is locked.');
   if (!pendingImport) throw new Error('Nothing is waiting for a password. Import again.');
   if (pendingImport.kind === 'export') {
     return importFromText(pendingImport.text, String(password || ''));
   }
+  assertNotGuest(); // purono backup file guest mode-e khola jay na
   let data;
   try {
     data = readBackup(pendingImport.backup, String(password || ''));
@@ -636,6 +727,7 @@ ipcMain.handle('import:cancelPending', () => {
 });
 
 ipcMain.handle('import:otherApp', async () => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const result = await dialog.showOpenDialog(mainWindow, {
     title: 'Choose export file (2FAS / Aegis / Bitwarden / Ente / LastPass / Authipocket backup)',
@@ -658,6 +750,7 @@ ipcMain.handle('import:otherApp', async () => {
 
 // Export: select kora account diye ekta QR + link. Password optional.
 ipcMain.handle('export:create', (_event, ids, password) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const wanted = new Set(Array.isArray(ids) ? ids : []);
   const selected = vaultData.accounts.filter((a) => wanted.has(a.id));
@@ -665,11 +758,13 @@ ipcMain.handle('export:create', (_event, ids, password) => {
 });
 
 ipcMain.handle('app:copyText', (_event, text) => {
+  assertNotGuest();
   clipboard.writeText(String(text || ''));
   return { copied: true };
 });
 
 ipcMain.handle('backup:chooseFolder', async () => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const picked = await dialog.showOpenDialog(mainWindow, {
     title: 'Choose auto backup folder',
@@ -683,6 +778,7 @@ ipcMain.handle('backup:chooseFolder', async () => {
 
 
 ipcMain.handle('settings:update', (_event, patch) => {
+  assertNotGuest();
   if (!vaultData) throw new Error('Vault is locked.');
   const settings = { ...vaultData.settings };
   if (['dark', 'light'].includes(patch?.theme)) settings.theme = patch.theme;
@@ -701,6 +797,7 @@ ipcMain.handle('app:activity', () => {
 });
 
 ipcMain.handle('vault:changePassword', (_event, currentPassword, newPassword) => {
+  assertNotGuest();
   if (!vaultData || protectionMode !== 'password') throw new Error('App lock is not on.');
   checkPasswordInput(currentPassword);
   checkPasswordInput(newPassword);
@@ -716,6 +813,7 @@ ipcMain.handle('vault:changePassword', (_event, currentPassword, newPassword) =>
 
 
 ipcMain.handle('settings:app', (_event, patch) => {
+  assertNotGuest();
   if (typeof patch?.closeToTray === 'boolean') appSettings.closeToTray = patch.closeToTray;
   if (typeof patch?.screenshotProtection === 'boolean') {
     appSettings.screenshotProtection = patch.screenshotProtection;
@@ -737,6 +835,7 @@ function quickUnlockPath() {
 let pinFailures = 0;
 
 ipcMain.handle('vault:setPin', (_event, masterPassword, pin) => {
+  assertNotGuest();
   if (!vaultData || protectionMode !== 'password') throw new Error('Turn on App lock first.');
   if (!/^\d{6,8}$/.test(String(pin || ''))) throw new Error('PIN must be 6 to 8 digits.');
   const vault = readVaultObject(vaultPath());
@@ -747,11 +846,13 @@ ipcMain.handle('vault:setPin', (_event, masterPassword, pin) => {
 });
 
 ipcMain.handle('vault:removePin', () => {
+  assertNotGuest();
   try { fs.unlinkSync(quickUnlockPath()); } catch { /* nai */ }
   return status();
 });
 
 ipcMain.handle('vault:unlockPin', async (_event, pin) => {
+  assertNotGuest();
   if (!fs.existsSync(quickUnlockPath())) throw new Error('Quick unlock PIN is not set.');
   const protection = JSON.parse(fs.readFileSync(quickUnlockPath(), 'utf8'));
   try {
@@ -778,11 +879,16 @@ ipcMain.handle('vault:unlockPin', async (_event, pin) => {
 });
 
 function lockNow() {
-  if (protectionMode !== 'password' || !vaultData) return;
-  vaultData = null;
-  vaultKey = null;
-  mustResetPassword = false;
-  mainWindow?.webContents.send('vault:locked');
+  // Auto-lock / Windows lock / sleep: guest account-o muche jabe.
+  const hadGuest = isGuestActive(guestStore);
+  if (hadGuest) wipeGuestMode();
+  const hadVault = protectionMode === 'password' && Boolean(vaultData);
+  if (hadVault) {
+    vaultData = null;
+    vaultKey = null;
+    mustResetPassword = false;
+  }
+  if (hadGuest || hadVault) mainWindow?.webContents.send('vault:locked');
 }
 
 const gotLock = app.requestSingleInstanceLock();
@@ -800,6 +906,7 @@ app.whenReady().then(() => {
   powerMonitor.on('lock-screen', lockNow);
   powerMonitor.on('suspend', lockNow);
   setInterval(() => {
+    // Guest mode-e vault locked thakle default 5 minute idle-e wipe.
     const minutes = vaultData?.settings?.autoLockMinutes ?? 5;
     if (minutes > 0 && Date.now() - lastActivity > minutes * 60 * 1000) lockNow();
   }, 15000);
@@ -808,7 +915,10 @@ app.whenReady().then(() => {
   createTray();
 });
 
-app.on('before-quit', () => { isQuitting = true; });
+app.on('before-quit', () => {
+  isQuitting = true;
+  wipeGuestMode();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

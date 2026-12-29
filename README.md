@@ -40,8 +40,8 @@ When you enable two-factor authentication (2FA) on a website, it asks for a 6-di
 
 | Package | File Name | Best For |
 | :--- | :--- | :--- |
-| **Standard Installer** | `Authipocket-Setup-1.3.0.exe` | Everyday use (adds Start Menu shortcuts & auto-updates) |
-| **Portable Version** | `Authipocket-Portable-1.3.0.exe` | Running from a USB drive or without installation |
+| **Standard Installer** | `Authipocket-Setup-1.4.0.exe` | Everyday use (adds Start Menu shortcuts & auto-updates) |
+| **Portable Version** | `Authipocket-Portable-1.4.0.exe` | Running from a USB drive or without installation |
 
 > ℹ️ **Note:** You only need **one** of these two files. The other files on the release page (`latest.yml`, `.blockmap`, source code) are for auto-updates and developers — you don't need to download them.
 
@@ -54,12 +54,12 @@ When you enable two-factor authentication (2FA) on a website, it asks for a 6-di
 
 Don't take our word for it — verify before you install:
 
-* **VirusTotal scan (0/67 clean):** The v1.2.0 installer was scanned by 67 antivirus engines — including Microsoft, Kaspersky, Avast, and BitDefender — and **none of them flagged it**: [View the full VirusTotal report for v1.2.0](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0) (a fresh scan of the v1.3.0 installer will be linked here after release — you can scan your download yourself below)
+* **VirusTotal scan (0/67 clean):** The v1.2.0 installer was scanned by 67 antivirus engines — including Microsoft, Kaspersky, Avast, and BitDefender — and **none of them flagged it**: [View the full VirusTotal report for v1.2.0](https://www.virustotal.com/gui/file/5fa3c4b15692b2fc558c2ab176ddf26012d1fbaf980f2f46d1a28cc19a23e5c0) (a fresh scan of the v1.4.0 installer will be linked here after release — you can scan your download yourself below)
 
 * **Scan it again yourself:** Go to [virustotal.com](https://www.virustotal.com), upload the downloaded `.exe`, and see the result with your own eyes. Or right-click the file → **Scan with Microsoft Defender**.
 * **Check the file hash:** Every release file shows its SHA-256 hash on the release page. Compare it with your downloaded file in PowerShell:
   ```powershell
-  Get-FileHash .\Authipocket-Setup-1.3.0.exe
+  Get-FileHash .\Authipocket-Setup-1.4.0.exe
   ```
 * **Read the source code:** Authipocket is 100% open source. Everything the app does is in this repository — there is no hidden server, no analytics, and no tracking code.
 
@@ -111,6 +111,7 @@ Choose whichever import method works best for you:
 * **App Lock Protection:** Enable a **Master Password** in **App lock**, complete with an optional **Quick-Unlock PIN**, inactivity auto-lock, and automatic lock when Windows sleeps or locks. When you turn it on, Authipocket shows a one-time **recovery key** — save it somewhere safe. Forgot your password? Click **Forgot password?** on the lock screen, enter the recovery key, and set a new master password (you also get a fresh recovery key; the old one stops working). Without the password *or* the recovery key, the vault cannot be opened — encryption is strictly local.
 * **Export & Backup:** **Import & backup → Export accounts** lets you tick exactly which accounts to export (or **Select all**), with an **optional password**, as **one QR code plus a copyable link** — scan or paste it into Authipocket on another PC to bring the accounts over. Without a password, anyone who gets that QR or link can use your codes, so never share or screenshot it. You can also set an **auto backup folder** (its path is shown in the panel) for automatic local copies. Older `.authipocketbackup` / `.nguardbackup` files still import via **Import from other app**.
 * **Screenshot Protection:** On by default — the Authipocket window appears black in screenshots and screen recordings, so your codes don't leak into a shared screen. Turn it off anytime in **Settings**.
+* **Guest Mode:** On someone else's PC, start **Guest mode** (from the lock screen or **Import & backup**) and import your export QR or link to see your codes. Guest accounts live in memory only — nothing is saved to that PC's vault, and closing the app, exiting Guest mode, or locking deletes them. Guest accounts never mix with the PC owner's accounts.
 * **Minimal Network Activity:** Authipocket never sends data over the internet. Network access is only used if you allow it to check GitHub Releases for app updates.
 
 ---
@@ -174,6 +175,20 @@ npm run dist
 ```
 
 > 📁 **Local Storage Path:** Vault data is stored in `%APPDATA%\NGuard Authenticator\vault.json` (the folder keeps the old name so existing vaults still open). Never commit `vault.json` or `*.authipocketbackup` files to version control.
+
+---
+
+## 📝 Changelog
+
+### 1.4.0 — 2026-12-29
+
+- **Guest Mode** — on someone else's PC, import your export QR or link and see your codes without saving anything to that PC. Guest accounts live in memory only and are deleted when the app closes, Guest mode exits, or the app locks. Start it from the lock screen or **Import & backup**.
+- **Import & backup page redesign** — Import, Guest mode, and Export & backup are now organized into clear cards that fit the window, wide or narrow.
+
+### 1.3.0 — 2026-12-28
+
+- Export checklist with Select all + optional password → one QR + copyable link; import by QR image or link.
+- Trash with 30-day restore, recovery key + **Forgot password?**, screenshot protection (on by default), compact window with hover sidebar, Copied ✓ pill, all-English UI.
 
 ---
 
